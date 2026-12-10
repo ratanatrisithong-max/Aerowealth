@@ -252,16 +252,7 @@
       <form onsubmit="saveBudgetConfigForm(event)" class="p-5 space-y-4">
         <p class="text-xs text-slate-600">กำหนดงบประมาณตั้งต้นของแต่ละโครงการ เพื่อติดตามยอดใช้จ่ายและแจ้งเตือนเมื่อใกล้เต็มงบ</p>
 
-        <div class="space-y-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">งบประมาณโครงการ AERO CAMP 2026 (บาท)</label>
-            <input type="number" id="budget-input-camp" min="0" step="100" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono font-bold focus:ring-2 focus:ring-emerald-500 outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">งบประมาณ AERO CSR (บาท)</label>
-            <input type="number" id="budget-input-csr" min="0" step="100" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono font-bold focus:ring-2 focus:ring-emerald-500 outline-none">
-          </div>
-        </div>
+        <div id="budget-edit-fields" class="space-y-3"></div>
 
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeBudgetEditModal()" class="px-4 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl">ยกเลิก</button>
@@ -418,13 +409,13 @@
           <i class="fa-solid fa-shield-halved text-emerald-600 text-base mt-0.5"></i>
           <div>
             <strong>จำกัดสิทธิ์เฉพาะบัญชีมหาวิทยาลัยเกษตรศาสตร์ (@ku.th)</strong>
-            <p class="text-emerald-700 mt-0.5">รองรับการเบิกจ่าย 4 ขั้นตอนครบวงจร พร้อมติดตามงบประมาณโครงการแบบเรียลไทม์</p>
+            <p class="text-emerald-700 mt-0.5">รองรับการเบิกจ่าย 4 ขั้นตอนครบวงจร พร้อมติดตามงบประมาณ (ผู้ดูแลระบบที่ได้รับสิทธิ์สามารถเข้าด้วยเมล Admin ได้)</p>
           </div>
         </div>
 
         <button type="button" id="btn-google-login" onclick="loginWithGoogleKU()" class="w-full py-3.5 px-4 bg-white hover:bg-slate-50 text-slate-800 font-bold rounded-xl border-2 border-slate-200 hover:border-emerald-600 shadow-sm flex items-center justify-center gap-3 transition-all">
           <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-5 h-5">
-          <span>เข้าสู่ระบบด้วยบัญชี @ku.th</span>
+          <span>เข้าสู่ระบบด้วย Google (@ku.th / Admin)</span>
         </button>
 
         <div id="auth-error-msg" class="hidden p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-medium text-center"></div>
@@ -519,8 +510,8 @@
           <i class="fa-solid fa-rocket"></i>
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">Aerowealth • AeroClub KU</h1>
-          <p class="text-xs text-slate-300">ระบบเบิกจ่ายและจัดสรรงบประมาณ ชุมนุมนิสิตภาควิชาวิศวกรรมการบินและอวกาศ มก.</p>
+          <h1 id="header-brand-title" class="text-base sm:text-lg font-bold tracking-tight leading-tight">Aerowealth • AeroClub KU</h1>
+          <p id="header-brand-subtitle" class="text-xs text-slate-300">ระบบเบิกจ่ายและจัดสรรงบประมาณ ชุมนุมนิสิตภาควิชาวิศวกรรมการบินและอวกาศ มก.</p>
         </div>
       </div>
 
@@ -537,6 +528,9 @@
         </button>
         <button type="button" id="tab-budget" onclick="switchTab('budget')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-all">
           <i class="fa-solid fa-chart-pie mr-1"></i> งบประมาณ
+        </button>
+        <button type="button" id="tab-admin" onclick="switchTab('admin')" class="hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-purple-200 hover:text-white transition-all">
+          <i class="fa-solid fa-user-shield mr-1"></i> ผู้ดูแลระบบ
         </button>
       </div>
     </div>
@@ -1142,6 +1136,161 @@
         </div>
       </div>
     </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 5: หน้าผู้ดูแลระบบ (Admin Preferences & Audit Log)             -->
+    <!-- =================================================================== -->
+    <div id="view-admin" class="hidden space-y-6">
+      <!-- แถบหัวเรื่อง Admin + ลิงก์ด่วนเบื้องหลัง -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-purple-200 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-user-shield text-purple-600"></i> ศูนย์ควบคุมผู้ดูแลระบบ (Admin & Preferences)
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">ปรับแต่งหน้าเว็บ จัดการรายชื่อโครงการ/ฝ่าย/แหล่งงบ ดูสถานะโควต้า และตรวจสอบ Audit Log ทั้งหมดได้จากที่นี่</p>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs">
+          <a href="https://docs.google.com/spreadsheets/d/1GRdZPSuBQGsvoOtqHx0T0WrESwK9ejUkMBHFz8Yukis/edit" target="_blank" rel="noopener" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-table"></i> Google Sheet
+          </a>
+          <a href="https://drive.google.com/drive/folders/1kWuVoQI5KZ5ZxIyeqe1rcikuczPf8iIS" target="_blank" rel="noopener" class="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-lg font-bold flex items-center gap-1.5">
+            <i class="fa-brands fa-google-drive"></i> Drive รูปภาพ
+          </a>
+          <a href="https://script.google.com/u/0/home/projects/1xEg9IeJATLaelbPDo0nV-tIKq8vc1z_-RU8NPPJdHX7X95oqrXhahXQ8/settings" target="_blank" rel="noopener" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-gear"></i> Apps Script
+          </a>
+          <a href="https://console.firebase.google.com/project/aeroclub-ku-ebudget/authentication/users" target="_blank" rel="noopener" class="px-3 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 rounded-lg font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-fire"></i> Firebase Users
+          </a>
+          <a href="https://github.com/ratanatrisithong-max/Aerowealth" target="_blank" rel="noopener" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-700 text-white rounded-lg font-bold flex items-center gap-1.5">
+            <i class="fa-brands fa-github"></i> GitHub
+          </a>
+        </div>
+      </div>
+
+      <!-- สถานะหลังบ้าน (Health & Integrations) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="admin-status-cards">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500 font-semibold">โควต้าส่งอีเมลคงเหลือวันนี้</div>
+          <div id="admin-mail-quota" class="text-xl font-bold font-mono text-purple-700 mt-1">-</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">รีเซ็ตทุกวันโดย Google</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500 font-semibold">AI อ่านบิล (Gemini Vision)</div>
+          <div id="admin-gemini-status" class="text-sm font-bold mt-2 text-slate-600">กำลังตรวจสอบ...</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">ตั้งค่า GEMINI_API_KEY ใน Apps Script</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500 font-semibold">แจ้งเตือนกลุ่ม Discord</div>
+          <div id="admin-discord-status" class="text-sm font-bold mt-2 text-slate-600">กำลังตรวจสอบ...</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">ตั้งค่า DISCORD_WEBHOOK_URL ใน Apps Script</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500 font-semibold">บันทึก Audit Log ทั้งหมด</div>
+          <div id="admin-audit-count" class="text-xl font-bold font-mono text-slate-800 mt-1">0</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">รายการล่าสุดจาก Google Sheet</div>
+        </div>
+      </div>
+
+      <!-- ฟอร์มตั้งค่า Preferences ของระบบ (บันทึกแล้วมีผลกับทุกคนทันที) -->
+      <form onsubmit="saveAdminPreferences(event)" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-sliders text-purple-600"></i> ตั้งค่าและตกแต่งหน้าเว็บ (System Preferences)
+            </h3>
+            <p class="text-xs text-slate-500">ค่าที่บันทึกจะเก็บไว้ในชีต <code>SystemPrefs</code> และมีผลกับผู้ใช้ทุกคนทันทีที่เปิดเว็บ</p>
+          </div>
+          <button type="submit" id="btn-save-admin-prefs" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold shadow flex items-center gap-1.5 transition-all">
+            <i class="fa-solid fa-floppy-disk"></i> บันทึกการตั้งค่าระบบ
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">ชื่อเว็บ / แบรนด์ (Brand Title)</label>
+            <input type="text" id="pref-brand-title" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-purple-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">คำบรรยายใต้ชื่อเว็บ (Subtitle)</label>
+            <input type="text" id="pref-brand-subtitle" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">โทนสีหัวเว็บ (Header Theme)</label>
+            <select id="pref-theme" onchange="previewThemeByKey(this.value)" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-purple-500 outline-none">
+              <option value="aerospace">Aerospace Emerald-Blue (ค่าเริ่มต้น)</option>
+              <option value="ku-green">KU Emerald Green (เขียวเกษตร)</option>
+              <option value="deep-navy">Deep Aerospace Navy (น้ำเงินเข้ม)</option>
+              <option value="midnight-purple">Midnight Purple (ม่วงเข้ม)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">รายชื่อโครงการ (1 บรรทัดต่อ 1 โครงการ)</label>
+            <textarea id="pref-projects" rows="5" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-purple-500 outline-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">แหล่งงบประมาณ (1 บรรทัดต่อ 1 แหล่ง)</label>
+            <textarea id="pref-budget-sources" rows="5" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-purple-500 outline-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">รายชื่อฝ่ายในชุมนุม (1 บรรทัดต่อ 1 ฝ่าย)</label>
+            <textarea id="pref-departments" rows="5" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-purple-500 outline-none"></textarea>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">เลขนำหน้ารหัสนิสิตที่อนุญาต (คั่นด้วย , หรือเว้นว่างเพื่อรับทุกชั้นปี)</label>
+            <input type="text" id="pref-student-prefixes" placeholder="เช่น 67 หรือ 66,67,68" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-purple-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">ข้อความชั้นปีเริ่มต้น</label>
+            <input type="text" id="pref-fixed-year" placeholder="เช่น ชั้นปีที่ 3" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">ชื่อเหรัญญิกที่แสดงในระบบ</label>
+            <input type="text" id="pref-treasurer-name" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+          </div>
+        </div>
+      </form>
+
+      <!-- ตาราง Audit Log จาก Google Sheet -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+          <div>
+            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-clock-rotate-left text-purple-600"></i> บันทึกการใช้งานระบบทั้งหมด (System Audit Log)
+            </h3>
+            <p class="text-xs text-slate-500">แสดงประวัติล่าสุด 100 รายการจากชีต <code>AuditLog</code></p>
+          </div>
+          <button type="button" onclick="loadAdminDashboardInfo()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold">
+            <i class="fa-solid fa-rotate mr-1"></i> โหลด Log ล่าสุด
+          </button>
+        </div>
+
+        <div class="overflow-x-auto max-h-96">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 sticky top-0 border-b border-slate-200 text-slate-600">
+              <tr>
+                <th class="py-2.5 px-2.5">เวลา</th>
+                <th class="py-2.5 px-2.5">ผู้ดำเนินการ</th>
+                <th class="py-2.5 px-2.5">สิทธิ์</th>
+                <th class="py-2.5 px-2.5">การกระทำ</th>
+                <th class="py-2.5 px-2.5">เลขที่ใบเบิก</th>
+                <th class="py-2.5 px-2.5">สถานะ</th>
+                <th class="py-2.5 px-2.5">รายละเอียด</th>
+              </tr>
+            </thead>
+            <tbody id="admin-audit-tbody" class="divide-y divide-slate-100">
+              <tr><td colspan="7" class="py-6 text-center text-slate-400">กำลังโหลดข้อมูล Audit Log...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </main>
 
   <script>
@@ -1158,6 +1307,11 @@
         messagingSenderId: "191997773982",
         appId: "1:191997773982:web:f40af3889f8bb26defd38f"
       },
+
+      // สิทธิ์ผู้ดูแลระบบสูงสุด (Admin — เข้าใช้งานได้แม้ไม่ใช่ @ku.th)
+      ADMIN_EMAILS: [
+        "ratanatrisithong@gmail.com"
+      ],
 
       // สิทธิ์เหรัญญิกชุมนุม (รัตนตรัย ส.)
       TREASURER_EMAIL: "ratanatri.s@ku.th",
@@ -1207,6 +1361,26 @@
 
     const STORAGE_KEY = "aeroclub_vouchers_v4";
     const BUDGET_STORAGE_KEY = "aeroclub_budget_config_v1";
+    const PREFS_STORAGE_KEY = "aeroclub_system_prefs_v1";
+
+    const HEADER_THEMES = {
+      aerospace: "linear-gradient(135deg, #06392f 0%, #0f172a 55%, #0369a1 100%)",
+      "ku-green": "linear-gradient(135deg, #064e3b 0%, #065f46 50%, #047857 100%)",
+      "deep-navy": "linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #1d4ed8 100%)",
+      "midnight-purple": "linear-gradient(135deg, #1e1b4b 0%, #3b0764 55%, #6d28d9 100%)"
+    };
+
+    let systemPrefs = {
+      brandTitle: "Aerowealth • AeroClub KU",
+      brandSubtitle: "ระบบเบิกจ่ายและจัดสรรงบประมาณ ชุมนุมนิสิตภาควิชาวิศวกรรมการบินและอวกาศ มก.",
+      theme: "aerospace",
+      projects: [...CONFIG.PROJECTS],
+      budgetSources: [...CONFIG.BUDGET_SOURCES],
+      departments: [...CONFIG.DEPARTMENTS],
+      allowedStudentPrefixes: [...CONFIG.ALLOWED_STUDENT_PREFIXES],
+      fixedYear: CONFIG.FIXED_YEAR,
+      treasurerName: CONFIG.TREASURER_NAME
+    };
 
     const STATUS_META = {
       DRAFT: {
@@ -1520,8 +1694,19 @@
     // =========================================================================
     // 4. ระบบยืนยันตัวตน (@ku.th + โหมดประธานตรวจรหัสผ่านฝั่งเซิร์ฟเวอร์)
     // =========================================================================
+    function isAdminEmail(email) {
+      const clean = (email || "").toLowerCase().trim();
+      return CONFIG.ADMIN_EMAILS.map(e => e.toLowerCase().trim()).includes(clean);
+    }
+
+    function isAllowedLoginEmail(email) {
+      const clean = (email || "").toLowerCase().trim();
+      return Boolean(clean && (clean.endsWith("@ku.th") || isAdminEmail(clean)));
+    }
+
     function determineBaseRoleByEmail(email) {
       const cleanEmail = (email || "").toLowerCase().trim();
+      if (isAdminEmail(cleanEmail)) return "admin";
       if (cleanEmail === CONFIG.TREASURER_EMAIL.toLowerCase().trim()) return "treasurer";
       if (findPresidentByEmail(cleanEmail)) return "president";
       return "student";
@@ -1554,13 +1739,13 @@
 
       try {
         const provider = new firebase.auth.GoogleAuthProvider();
-        provider.setCustomParameters({ hd: "ku.th" });
+        provider.setCustomParameters({ prompt: "select_account" });
         const result = await firebase.auth().signInWithPopup(provider);
         const user = result.user;
 
-        if (!user.email || !user.email.toLowerCase().endsWith("@ku.th")) {
+        if (!isAllowedLoginEmail(user.email)) {
           await firebase.auth().signOut();
-          errBox.textContent = "อนุญาตเฉพาะบัญชีอีเมลมหาวิทยาลัยเกษตรศาสตร์ (@ku.th) เท่านั้น";
+          errBox.textContent = "อนุญาตเฉพาะบัญชีอีเมลมหาวิทยาลัยเกษตรศาสตร์ (@ku.th) หรือผู้ดูแลระบบที่กำหนดไว้เท่านั้น";
           errBox.classList.remove("hidden");
           return;
         }
@@ -1600,9 +1785,9 @@
         return;
       }
 
-      const displayName = baseRole === "treasurer"
-        ? `${CONFIG.TREASURER_NAME} (เหรัญญิก)`
-        : account.name;
+      const displayName = baseRole === "admin"
+        ? `${account.name} (Admin)`
+        : (baseRole === "treasurer" ? `${CONFIG.TREASURER_NAME} (เหรัญญิก)` : account.name);
 
       completeLogin({
         email: account.email,
@@ -2007,7 +2192,10 @@
       }
 
       const badge = document.getElementById("role-badge");
-      if (userObj.role === "treasurer") {
+      if (userObj.role === "admin") {
+        badge.className = "px-2.5 py-1 rounded-md text-xs font-bold bg-purple-600 text-white flex items-center gap-1.5";
+        badge.innerHTML = `<i class="fa-solid fa-user-shield"></i> สิทธิ์: ผู้ดูแลระบบ (Admin)`;
+      } else if (userObj.role === "treasurer") {
         badge.className = "px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500 text-slate-950 flex items-center gap-1.5";
         badge.innerHTML = `<i class="fa-solid fa-calculator"></i> สิทธิ์: เหรัญญิก (${escapeHtml(CONFIG.TREASURER_NAME)})`;
       } else if (userObj.role === "president") {
@@ -2027,11 +2215,17 @@
         : "แสดงรายการคำขอเบิกจ่ายทั้งหมด คลิกเพื่อตรวจทาน ลงนามอนุมัติ หรือยืนยันการโอนเงินคืน";
 
       document.getElementById("btn-new-voucher").classList.toggle("hidden", userObj.role === "president");
-      document.getElementById("btn-edit-budget").classList.toggle("hidden", !(userObj.role === "treasurer" || userObj.role === "president"));
+      document.getElementById("btn-edit-budget").classList.toggle("hidden", !(userObj.role === "treasurer" || userObj.role === "president" || userObj.role === "admin"));
+      document.getElementById("tab-admin").classList.toggle("hidden", userObj.role !== "admin");
 
       fetchVouchersFromServer().then(() => {
         renderBudgetDashboard();
-        if (userObj.role === "treasurer") {
+        if (userObj.role === "admin") {
+          populateAdminPreferencesForm();
+          loadAdminDashboardInfo();
+          switchTab("admin");
+          showToast("เข้าสู่ระบบในสิทธิ์ผู้ดูแลระบบ (Admin) — สามารถตั้งค่าและจัดการได้ทุกส่วน", "success");
+        } else if (userObj.role === "treasurer") {
           const firstReview = vouchers.find(v => v.Status === "PENDING_TREASURER");
           const firstPayout = vouchers.find(v => v.Status === "APPROVED");
           if (firstReview) {
@@ -2088,18 +2282,19 @@
       input.value = input.value.replace(/\D/g, "").slice(0, 10);
       const val = input.value;
       const fb = document.getElementById("student-id-feedback");
+      const prefixes = CONFIG.ALLOWED_STUDENT_PREFIXES;
 
       if (val.length === 0) {
-        fb.textContent = "ระบุตัวเลข 10 หลัก ขึ้นต้นด้วย 67";
+        fb.textContent = prefixes.length ? `ระบุตัวเลข 10 หลัก ขึ้นต้นด้วย ${prefixes.join(" หรือ ")}` : "ระบุรหัสนิสิตตัวเลข 10 หลัก";
         fb.className = "text-[11px] mt-1 text-slate-400";
-      } else if (!val.startsWith("67")) {
-        fb.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> รหัสนิสิตต้องขึ้นต้นด้วย 67 เท่านั้น (ชั้นปีที่ 3)`;
+      } else if (prefixes.length > 0 && val.length >= 2 && !prefixes.some(p => val.startsWith(p))) {
+        fb.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> รหัสนิสิตต้องขึ้นต้นด้วย ${escapeHtml(prefixes.join(" หรือ "))} เท่านั้น`;
         fb.className = "text-[11px] mt-1 text-rose-600 font-semibold";
       } else if (val.length < 10) {
         fb.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> กรอกให้ครบ 10 หลัก (ขาดอีก ${10 - val.length} หลัก)`;
         fb.className = "text-[11px] mt-1 text-amber-600 font-semibold";
       } else {
-        fb.innerHTML = `<i class="fa-solid fa-circle-check"></i> รหัสนิสิตถูกต้อง (นิสิตรหัส 67 • ชั้นปีที่ 3)`;
+        fb.innerHTML = `<i class="fa-solid fa-circle-check"></i> รหัสนิสิตถูกต้อง (${escapeHtml(CONFIG.FIXED_YEAR)})`;
         fb.className = "text-[11px] mt-1 text-emerald-600 font-semibold";
       }
       syncPreview();
@@ -2764,6 +2959,7 @@
 
     function canEditFormFields() {
       if (!currentUser) return false;
+      if (currentUser.role === "admin") return currentVoucher.Status === "DRAFT" || currentVoucher.Status === "REJECTED";
       if (currentUser.role === "president") return false;
       return (currentVoucher.Status === "DRAFT" || currentVoucher.Status === "REJECTED") && isVoucherOwner();
     }
@@ -2772,22 +2968,24 @@
       if (!currentUser) return false;
       const st = currentVoucher.Status;
       if (roleKey === "requester") {
+        if (currentUser.role === "admin") return st === "DRAFT" || st === "REJECTED";
         if (currentUser.role === "president") return false;
         return (st === "DRAFT" || st === "REJECTED") && isVoucherOwner();
       }
-      if (roleKey === "treasurer") return currentUser.role === "treasurer" && st === "PENDING_TREASURER";
-      if (roleKey === "president") return currentUser.role === "president" && st === "PENDING_PRESIDENT" && !isSelfApprovalBlocked();
+      if (roleKey === "treasurer") return (currentUser.role === "treasurer" || currentUser.role === "admin") && st === "PENDING_TREASURER";
+      if (roleKey === "president") return (currentUser.role === "president" || currentUser.role === "admin") && st === "PENDING_PRESIDENT" && !isSelfApprovalBlocked();
       return false;
     }
 
     function canTreasurerMarkPaid() {
-      return currentUser?.role === "treasurer" && currentVoucher.Status === "APPROVED";
+      return (currentUser?.role === "treasurer" || currentUser?.role === "admin") && currentVoucher.Status === "APPROVED";
     }
 
     function canCancelCurrentVoucher() {
       if (!currentUser || currentVoucher.IsNew) return false;
       const st = currentVoucher.Status;
       if (st === "PAID" || st === "CANCELLED" || st === "DRAFT") return false;
+      if (currentUser.role === "admin") return true;
       // เจ้าของใบเบิกยกเลิกได้ก่อนผ่านเหรัญญิก (PENDING_TREASURER หรือ REJECTED)
       if (isVoucherOwner() && (st === "PENDING_TREASURER" || st === "REJECTED")) return true;
       // เหรัญญิกยกเลิกได้ตราบที่ยังไม่ได้โอนเงิน (PENDING_TREASURER / PENDING_PRESIDENT / APPROVED)
@@ -2796,7 +2994,10 @@
     }
 
     function openMyPendingQueue() {
-      if (currentUser?.role === "treasurer") {
+      if (currentUser?.role === "admin") {
+        // Admin เห็นจำนวนงานที่รออยู่ทั้งหมด
+        badgeCount = visibleVouchers.filter(v => v.Status === "PENDING_TREASURER" || v.Status === "PENDING_PRESIDENT" || v.Status === "APPROVED").length;
+      } else if (currentUser?.role === "treasurer") {
         const hasReview = vouchers.some(v => v.Status === "PENDING_TREASURER");
         document.getElementById("filter-status").value = hasReview ? "PENDING_TREASURER" : "APPROVED";
       } else if (currentUser?.role === "president") {
@@ -3614,6 +3815,9 @@
             projectBudgets = { ...CONFIG.DEFAULT_PROJECT_BUDGETS, ...result.budgets };
             saveBudgetConfigLocal();
           }
+          if (result.prefs && typeof result.prefs === "object") {
+            applySystemPreferences(result.prefs, true);
+          }
           updateSyncIndicator("connected");
         } catch (err) {
           console.error(err);
@@ -3872,9 +4076,25 @@
     }
 
     function openBudgetEditModal() {
-      if (!(currentUser?.role === "treasurer" || currentUser?.role === "president")) return;
-      document.getElementById("budget-input-camp").value = projectBudgets["AERO CAMP 2026"] || 0;
-      document.getElementById("budget-input-csr").value = projectBudgets["AERO CSR"] || 0;
+      if (!(currentUser?.role === "treasurer" || currentUser?.role === "president" || currentUser?.role === "admin")) return;
+      const container = document.getElementById("budget-edit-fields");
+      container.innerHTML = "";
+      CONFIG.PROJECTS.forEach((proj, idx) => {
+        const div = document.createElement("div");
+        const label = document.createElement("label");
+        label.className = "block text-xs font-bold text-slate-700 mb-1";
+        label.textContent = `งบประมาณ ${proj} (บาท)`;
+        const input = document.createElement("input");
+        input.type = "number";
+        input.min = "0";
+        input.step = "100";
+        input.required = true;
+        input.dataset.project = proj;
+        input.value = projectBudgets[proj] ?? 0;
+        input.className = "budget-proj-input w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono font-bold focus:ring-2 focus:ring-emerald-500 outline-none";
+        div.append(label, input);
+        container.appendChild(div);
+      });
       document.getElementById("budget-edit-modal").classList.remove("hidden");
     }
 
@@ -3884,13 +4104,13 @@
 
     async function saveBudgetConfigForm(event) {
       event.preventDefault();
-      const campVal = Math.max(0, parseFloat(document.getElementById("budget-input-camp").value) || 0);
-      const csrVal = Math.max(0, parseFloat(document.getElementById("budget-input-csr").value) || 0);
+      const updated = {};
+      document.querySelectorAll(".budget-proj-input").forEach(inp => {
+        const proj = inp.dataset.project;
+        if (proj) updated[proj] = Math.max(0, parseFloat(inp.value) || 0);
+      });
 
-      projectBudgets = {
-        "AERO CAMP 2026": campVal,
-        "AERO CSR": csrVal
-      };
+      projectBudgets = updated;
       saveBudgetConfigLocal();
 
       if (CONFIG.WEB_APP_URL) {
@@ -3913,6 +4133,237 @@
       closeBudgetEditModal();
       renderBudgetDashboard();
       showToast("อัปเดตเพดานงบประมาณเรียบร้อยแล้ว", "success");
+    }
+
+    // =========================================================================
+    // 11B. ระบบผู้ดูแลระบบ (Admin Preferences & Audit Log Viewer)
+    // =========================================================================
+    function previewThemeByKey(themeKey) {
+      const grad = HEADER_THEMES[themeKey] || HEADER_THEMES.aerospace;
+      document.querySelectorAll(".aerospace-header").forEach(el => {
+        el.style.background = grad;
+      });
+    }
+
+    function rebuildDynamicSelects() {
+      const projSelect = document.getElementById("project-name");
+      const prevProj = projSelect.value;
+      projSelect.innerHTML = "";
+      CONFIG.PROJECTS.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p;
+        opt.textContent = p;
+        projSelect.appendChild(opt);
+      });
+      if (CONFIG.PROJECTS.includes(prevProj)) projSelect.value = prevProj;
+
+      const filterProj = document.getElementById("filter-project");
+      const prevFilterProj = filterProj.value;
+      filterProj.innerHTML = `<option value="ALL">ทุกโครงการ</option>`;
+      CONFIG.PROJECTS.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p;
+        opt.textContent = p;
+        filterProj.appendChild(opt);
+      });
+      if (prevFilterProj === "ALL" || CONFIG.PROJECTS.includes(prevFilterProj)) filterProj.value = prevFilterProj;
+
+      const srcSelect = document.getElementById("budget-source");
+      const prevSrc = srcSelect.value;
+      srcSelect.innerHTML = "";
+      CONFIG.BUDGET_SOURCES.forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = s;
+        srcSelect.appendChild(opt);
+      });
+      if (CONFIG.BUDGET_SOURCES.includes(prevSrc)) srcSelect.value = prevSrc;
+
+      const deptSelect = document.getElementById("student-dept");
+      const prevDept = deptSelect.value;
+      deptSelect.innerHTML = "";
+      CONFIG.DEPARTMENTS.forEach((d, i) => {
+        const opt = document.createElement("option");
+        opt.value = d;
+        opt.textContent = `${i + 1}. ${d}`;
+        deptSelect.appendChild(opt);
+      });
+      const otherOpt = document.createElement("option");
+      otherOpt.value = "__OTHER__";
+      otherOpt.textContent = "อื่นๆ (พิมพ์ระบุฝ่ายเอง)";
+      deptSelect.appendChild(otherOpt);
+      if (prevDept === "__OTHER__" || CONFIG.DEPARTMENTS.includes(prevDept)) deptSelect.value = prevDept;
+    }
+
+    function applySystemPreferences(prefs, saveCache = false) {
+      if (!prefs || typeof prefs !== "object") return;
+      systemPrefs = { ...systemPrefs, ...prefs };
+
+      if (systemPrefs.brandTitle) {
+        document.getElementById("header-brand-title").textContent = systemPrefs.brandTitle;
+        document.title = `${systemPrefs.brandTitle} - ระบบเบิกจ่ายงบประมาณ`;
+      }
+      if (systemPrefs.brandSubtitle) {
+        document.getElementById("header-brand-subtitle").textContent = systemPrefs.brandSubtitle;
+      }
+      if (systemPrefs.theme) {
+        previewThemeByKey(systemPrefs.theme);
+      }
+      if (Array.isArray(systemPrefs.projects) && systemPrefs.projects.length > 0) {
+        CONFIG.PROJECTS = [...systemPrefs.projects];
+      }
+      if (Array.isArray(systemPrefs.budgetSources) && systemPrefs.budgetSources.length > 0) {
+        CONFIG.BUDGET_SOURCES = [...systemPrefs.budgetSources];
+      }
+      if (Array.isArray(systemPrefs.departments) && systemPrefs.departments.length > 0) {
+        CONFIG.DEPARTMENTS = [...systemPrefs.departments];
+      }
+      if (Array.isArray(systemPrefs.allowedStudentPrefixes)) {
+        CONFIG.ALLOWED_STUDENT_PREFIXES = [...systemPrefs.allowedStudentPrefixes];
+      }
+      if (systemPrefs.fixedYear) {
+        CONFIG.FIXED_YEAR = systemPrefs.fixedYear;
+        const yearInp = document.getElementById("student-year");
+        if (yearInp) yearInp.value = CONFIG.FIXED_YEAR;
+      }
+      if (systemPrefs.treasurerName) {
+        CONFIG.TREASURER_NAME = systemPrefs.treasurerName;
+      }
+
+      rebuildDynamicSelects();
+      updateFormProjectBudgetHint();
+
+      if (saveCache) {
+        try { localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(systemPrefs)); } catch {}
+      }
+    }
+
+    function populateAdminPreferencesForm() {
+      document.getElementById("pref-brand-title").value = systemPrefs.brandTitle || "Aerowealth • AeroClub KU";
+      document.getElementById("pref-brand-subtitle").value = systemPrefs.brandSubtitle || "";
+      document.getElementById("pref-theme").value = systemPrefs.theme || "aerospace";
+      document.getElementById("pref-projects").value = CONFIG.PROJECTS.join("\n");
+      document.getElementById("pref-budget-sources").value = CONFIG.BUDGET_SOURCES.join("\n");
+      document.getElementById("pref-departments").value = CONFIG.DEPARTMENTS.join("\n");
+      document.getElementById("pref-student-prefixes").value = CONFIG.ALLOWED_STUDENT_PREFIXES.join(",");
+      document.getElementById("pref-fixed-year").value = CONFIG.FIXED_YEAR;
+      document.getElementById("pref-treasurer-name").value = CONFIG.TREASURER_NAME;
+    }
+
+    async function saveAdminPreferences(event) {
+      event.preventDefault();
+      if (currentUser?.role !== "admin") return;
+
+      const parseLines = id => document.getElementById(id).value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const projects = parseLines("pref-projects");
+      const budgetSources = parseLines("pref-budget-sources");
+      const departments = parseLines("pref-departments");
+
+      if (projects.length === 0 || budgetSources.length === 0 || departments.length === 0) {
+        showToast("รายชื่อโครงการ แหล่งงบประมาณ และฝ่าย ต้องมีอย่างน้อย 1 รายการ", "warning");
+        return;
+      }
+
+      const prefixesRaw = document.getElementById("pref-student-prefixes").value.trim();
+      const allowedStudentPrefixes = prefixesRaw
+        ? prefixesRaw.split(",").map(s => s.replace(/\D/g, "")).filter(Boolean)
+        : [];
+
+      const newPrefs = {
+        brandTitle: document.getElementById("pref-brand-title").value.trim() || "Aerowealth • AeroClub KU",
+        brandSubtitle: document.getElementById("pref-brand-subtitle").value.trim(),
+        theme: document.getElementById("pref-theme").value || "aerospace",
+        projects,
+        budgetSources,
+        departments,
+        allowedStudentPrefixes,
+        fixedYear: document.getElementById("pref-fixed-year").value.trim() || "ชั้นปีที่ 3",
+        treasurerName: document.getElementById("pref-treasurer-name").value.trim() || "รัตนตรัย ส."
+      };
+
+      const btn = document.getElementById("btn-save-admin-prefs");
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึก...`;
+
+      try {
+        if (CONFIG.WEB_APP_URL) {
+          const idToken = await getFirebaseIdToken();
+          const res = await fetch(CONFIG.WEB_APP_URL, {
+            method: "POST",
+            body: JSON.stringify({
+              action: "save_prefs",
+              idToken,
+              prefs: newPrefs
+            })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const result = await res.json();
+          if (!result.ok) throw new Error(result.error || "บันทึกไม่สำเร็จ");
+        }
+
+        applySystemPreferences(newPrefs, true);
+        renderBudgetDashboard();
+        showToast("บันทึกการตั้งค่าระบบเรียบร้อยแล้ว (มีผลทันที)", "success");
+        loadAdminDashboardInfo();
+      } catch (err) {
+        showToast("บันทึกไม่สำเร็จ: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> บันทึกการตั้งค่าระบบ`;
+      }
+    }
+
+    async function loadAdminDashboardInfo() {
+      if (currentUser?.role !== "admin") return;
+      const tbody = document.getElementById("admin-audit-tbody");
+
+      if (!CONFIG.WEB_APP_URL) {
+        document.getElementById("admin-mail-quota").textContent = "Demo";
+        document.getElementById("admin-gemini-status").innerHTML = `<span class="text-slate-500">โหมดทดสอบในเครื่อง</span>`;
+        document.getElementById("admin-discord-status").innerHTML = `<span class="text-slate-500">โหมดทดสอบในเครื่อง</span>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">เชื่อมต่อ Apps Script เพื่อดู Audit Log จาก Google Sheet</td></tr>`;
+        return;
+      }
+
+      try {
+        const idToken = await getFirebaseIdToken();
+        const res = await fetch(CONFIG.WEB_APP_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "admin_info", idToken })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "ดึงข้อมูลไม่สำเร็จ");
+
+        document.getElementById("admin-mail-quota").textContent = `${data.mailQuota ?? "-"} ฉบับ`;
+        document.getElementById("admin-gemini-status").innerHTML = data.hasGeminiKey
+          ? `<span class="text-emerald-600"><i class="fa-solid fa-circle-check mr-1"></i>เปิดใช้งานแล้ว</span>`
+          : `<span class="text-amber-600"><i class="fa-solid fa-circle-exclamation mr-1"></i>ยังไม่ได้ใส่ API Key</span>`;
+        document.getElementById("admin-discord-status").innerHTML = data.hasDiscordWebhook
+          ? `<span class="text-emerald-600"><i class="fa-solid fa-circle-check mr-1"></i>เชื่อมต่อแล้ว</span>`
+          : `<span class="text-slate-500"><i class="fa-regular fa-circle mr-1"></i>ยังไม่ได้เชื่อมต่อ</span>`;
+
+        const logs = Array.isArray(data.auditLogs) ? data.auditLogs : [];
+        document.getElementById("admin-audit-count").textContent = logs.length;
+
+        if (logs.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">ยังไม่มีประวัติในชีต AuditLog</td></tr>`;
+        } else {
+          tbody.innerHTML = logs.map(row => `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">${escapeHtml(String(row.Timestamp || "").replace("T", " ").slice(0, 19))}</td>
+              <td class="py-2 px-2.5 font-mono text-[11px] text-slate-700">${escapeHtml(row.ActorEmail)}</td>
+              <td class="py-2 px-2.5"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[10px]">${escapeHtml(row.ActorRole)}</span></td>
+              <td class="py-2 px-2.5 font-bold text-slate-800">${escapeHtml(row.Action)}</td>
+              <td class="py-2 px-2.5 font-mono font-bold text-slate-700 whitespace-nowrap">${escapeHtml(row.VoucherNo)}</td>
+              <td class="py-2 px-2.5 text-[11px] text-slate-600 whitespace-nowrap">${escapeHtml(row.FromStatus)} → ${escapeHtml(row.ToStatus)}</td>
+              <td class="py-2 px-2.5 text-slate-600">${escapeHtml(row.Detail)}</td>
+            </tr>
+          `).join("");
+        }
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-rose-500">โหลด Audit Log ไม่สำเร็จ: ${escapeHtml(err.message)}</td></tr>`;
+      }
     }
 
     function exportVouchersCSV() {
@@ -4089,7 +4540,10 @@
       const myEmail = (currentUser?.email || "").toLowerCase();
 
       let badgeCount = 0;
-      if (currentUser?.role === "treasurer") {
+      if (currentUser?.role === "admin") {
+        // Admin เห็นจำนวนงานที่รออยู่ทั้งหมด
+        badgeCount = visibleVouchers.filter(v => v.Status === "PENDING_TREASURER" || v.Status === "PENDING_PRESIDENT" || v.Status === "APPROVED").length;
+      } else if (currentUser?.role === "treasurer") {
         badgeCount = visibleVouchers.filter(v => v.Status === "PENDING_TREASURER" || v.Status === "APPROVED").length;
       } else if (currentUser?.role === "president") {
         badgeCount = visibleVouchers.filter(
@@ -4336,18 +4790,30 @@
     }
 
     function switchTab(tab) {
-      ["form", "preview", "history", "budget"].forEach(t => {
-        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+      const tabs = ["form", "preview", "history", "budget", "admin"];
+      tabs.forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
         const btn = document.getElementById(`tab-${t}`);
+        if (!viewEl || !btn) return;
+        viewEl.classList.toggle("hidden", t !== tab);
+        if (t === "admin" && currentUser?.role !== "admin") return;
         if (t === tab) {
-          btn.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white shadow transition-all";
+          btn.className = t === "admin"
+            ? "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-purple-600 text-white shadow transition-all"
+            : "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white shadow transition-all";
         } else {
-          btn.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-all relative";
+          btn.className = t === "admin"
+            ? "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-purple-200 hover:text-white transition-all"
+            : "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-all relative";
         }
       });
       if (tab === "preview") syncPreview();
       if (tab === "history") renderHistoryTable();
       if (tab === "budget") renderBudgetDashboard();
+      if (tab === "admin") {
+        populateAdminPreferencesForm();
+        loadAdminDashboardInfo();
+      }
     }
 
     // =========================================================================
@@ -4358,13 +4824,16 @@
         document.getElementById("inapp-browser-warning").classList.remove("hidden");
       }
 
+      const cachedPrefs = safeJsonParse(localStorage.getItem(PREFS_STORAGE_KEY), null);
+      if (cachedPrefs) applySystemPreferences(cachedPrefs, false);
+
       loadBudgetConfigLocal();
       ["requester", "treasurer", "president"].forEach(initSignaturePad);
       createNewVoucher();
 
       if (isFirebaseConfigured) {
         firebase.auth().onAuthStateChanged(async (user) => {
-          if (user && user.email && user.email.toLowerCase().endsWith("@ku.th")) {
+          if (user && user.email && isAllowedLoginEmail(user.email)) {
             handleAuthenticatedEmail({
               email: user.email,
               name: user.displayName || user.email.split("@")[0],
