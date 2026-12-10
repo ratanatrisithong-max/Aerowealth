@@ -11,6 +11,8 @@
   <!-- Firebase SDK (Compat) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <!-- Google Identity Services (รองรับ Safari บน iPhone / iOS และ KU SSO โดยไม่ติดปัญหา Cross-Site Storage) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 
   <style>
     body {
@@ -97,6 +99,34 @@
           <button type="button" onclick="closeConfirmGuardModal(false)" class="px-4 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl">กลับไปตรวจสอบ</button>
           <button type="button" onclick="closeConfirmGuardModal(true)" class="px-4 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl flex items-center gap-1.5">
             <i class="fa-solid fa-check"></i> ยืนยันดำเนินการต่อ
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: ลบใบเบิกถาวร (เฉพาะ Admin)                                    -->
+  <!-- ===================================================================== -->
+  <div id="delete-voucher-modal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[65] flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-rose-300 overflow-hidden">
+      <div class="bg-rose-600 px-5 py-4 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-trash-can"></i> ยืนยันการลบใบเบิกถาวร (Admin)
+        </h3>
+        <button type="button" onclick="closeDeleteVoucherModal()" class="text-white/80 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-slate-700 leading-relaxed">
+          คุณกำลังจะลบใบเบิกเลขที่ <strong id="delete-voucher-target-no" class="font-mono text-rose-700">-</strong> ออกจากฐานข้อมูลอย่างถาวร (ระบบจะบันทึกประวัติการลบไว้ในชีต <code>AuditLog</code>)
+        </p>
+        <input type="text" id="delete-reason-input" placeholder="ระบุเหตุผลการลบ (เช่น ข้อมูลทดสอบ / ใบเบิกซ้ำ)" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-rose-500 outline-none">
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeDeleteVoucherModal()" class="px-4 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl">ยกเลิก</button>
+          <button type="button" id="btn-confirm-delete-voucher" onclick="confirmDeleteVoucher()" class="px-4 py-2 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-xl flex items-center gap-1.5">
+            <i class="fa-solid fa-trash-can"></i> ลบถาวร
           </button>
         </div>
       </div>
@@ -413,10 +443,14 @@
           </div>
         </div>
 
-        <button type="button" id="btn-google-login" onclick="loginWithGoogleKU()" class="w-full py-3.5 px-4 bg-white hover:bg-slate-50 text-slate-800 font-bold rounded-xl border-2 border-slate-200 hover:border-emerald-600 shadow-sm flex items-center justify-center gap-3 transition-all">
-          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-5 h-5">
-          <span>เข้าสู่ระบบด้วย Google (@ku.th / Admin)</span>
-        </button>
+        <!-- ปุ่ม Google Sign-In แบบ Native GIS (รองรับ iPhone Safari + KU SSO 100%) -->
+        <div id="gis-button-wrapper" class="flex flex-col items-center gap-2">
+          <div id="gis-button-container" class="w-full flex justify-center min-h-[44px]"></div>
+          <button type="button" id="btn-google-login" onclick="loginWithGoogleKU()" class="w-full py-2.5 px-4 bg-slate-50 hover:bg-slate-100 text-slate-600 font-semibold rounded-xl border border-slate-200 text-xs flex items-center justify-center gap-2 transition-all">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-4 h-4">
+            <span>หรือเข้าสู่ระบบด้วยหน้าต่างสำรอง (Desktop)</span>
+          </button>
+        </div>
 
         <div id="auth-error-msg" class="hidden p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-medium text-center"></div>
 
@@ -898,6 +932,41 @@
             </div>
           </div>
 
+          <!-- เครื่องมือจัดการพิเศษเฉพาะผู้ดูแลระบบ (Admin Override Edit & Delete) -->
+          <div id="admin-voucher-tools" class="hidden p-4 rounded-xl border-2 border-purple-300 bg-purple-50/60 mb-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-purple-900 flex items-center gap-1.5">
+                <i class="fa-solid fa-user-shield text-purple-600"></i> เครื่องมือผู้ดูแลระบบ (Admin)
+              </span>
+              <span id="admin-edit-badge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-600 text-white">กำลังแก้ไข</span>
+            </div>
+
+            <div id="admin-status-editor" class="hidden space-y-1.5">
+              <label class="block text-[11px] font-bold text-purple-900">ปรับสถานะเอกสารโดยตรง:</label>
+              <select id="admin-status-select" class="w-full px-2.5 py-1.5 bg-white border border-purple-300 rounded-lg text-xs font-semibold outline-none">
+                <option value="PENDING_TREASURER">รอเหรัญญิกตรวจทาน (PENDING_TREASURER)</option>
+                <option value="PENDING_PRESIDENT">รอประธานอนุมัติ (PENDING_PRESIDENT)</option>
+                <option value="APPROVED">อนุมัติแล้ว • รอโอนเงิน (APPROVED)</option>
+                <option value="PAID">จ่ายเงินเรียบร้อย (PAID)</option>
+                <option value="REJECTED">ส่งกลับแก้ไข (REJECTED)</option>
+                <option value="CANCELLED">ยกเลิกใบเบิก (CANCELLED)</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btn-admin-toggle-edit" onclick="toggleAdminEditMode()" class="py-2 px-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+                <i class="fa-solid fa-pen-to-square"></i> แก้ไขใบเบิกนี้
+              </button>
+              <button type="button" onclick="openDeleteVoucherModal(currentVoucher.VoucherNo)" class="py-2 px-3 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+                <i class="fa-solid fa-trash-can"></i> ลบใบเบิกถาวร
+              </button>
+            </div>
+
+            <button type="button" id="btn-admin-save-edit" onclick="saveAdminVoucherEdit()" class="hidden w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow flex items-center justify-center gap-1.5 transition-all">
+              <i class="fa-solid fa-floppy-disk"></i> บันทึกการแก้ไขใบเบิก (Admin)
+            </button>
+          </div>
+
           <!-- ปุ่มดำเนินการตามบทบาทและสถานะ (Action Buttons) -->
           <div id="action-buttons-container" class="space-y-2.5"></div>
         </div>
@@ -1299,6 +1368,7 @@
     // =========================================================================
     const CONFIG = {
       WEB_APP_URL: "https://script.google.com/macros/s/AKfycbxnZqnDC5gh07EBf6DSItLehYNt9czMEwQxMUosDXI9RFeCWf99phn3lewIXy06Yqs/exec",
+      GOOGLE_CLIENT_ID: "191997773982-foja0haaratr6v62pge3j6jpabae3i0i.apps.googleusercontent.com",
       FIREBASE_CONFIG: {
         apiKey: "AIzaSyBRDSBEuH2kZnNM4XdEI-2iB0-eCi8OaHo",
         authDomain: "aeroclub-ku-ebudget.firebaseapp.com",
@@ -1437,6 +1507,8 @@
     let projectBudgets = { ...CONFIG.DEFAULT_PROJECT_BUDGETS };
     let isSubmitting = false;
     let confirmGuardResolver = null;
+    let adminEditMode = false;
+    let pendingDeleteVoucherNo = "";
 
     let currentVoucher = {
       VoucherNo: "",
@@ -1654,7 +1726,7 @@
         }
       });
       const nextNum = String(maxNum + 1).padStart(3, "0");
-      return CONFIG.WEB_APP_URL ? `DRAFT-${year}-NEW` : `${prefix}${nextNum}`;
+      return `${prefix}${nextNum}`;
     }
 
     function createDemoQrDataUrl(labelText) {
@@ -2257,14 +2329,82 @@
       });
     }
 
+    function initGoogleIdentityServices() {
+      if (!isFirebaseConfigured || !CONFIG.GOOGLE_CLIENT_ID) return;
+      const container = document.getElementById("gis-button-container");
+      if (!container) return;
+
+      const tryRender = (attemptsLeft) => {
+        if (window.google && google.accounts && google.accounts.id) {
+          google.accounts.id.initialize({
+            client_id: CONFIG.GOOGLE_CLIENT_ID,
+            callback: handleGoogleIdTokenCredential,
+            ux_mode: "popup",
+            auto_select: false
+          });
+          container.innerHTML = "";
+          google.accounts.id.renderButton(container, {
+            type: "standard",
+            theme: "outline",
+            size: "large",
+            text: "signin_with",
+            shape: "rectangular",
+            width: Math.min(360, container.offsetWidth || 340),
+            locale: "th"
+          });
+        } else if (attemptsLeft > 0) {
+          setTimeout(() => tryRender(attemptsLeft - 1), 350);
+        }
+      };
+      tryRender(15);
+    }
+
+    async function handleGoogleIdTokenCredential(response) {
+      const errBox = document.getElementById("auth-error-msg");
+      errBox.classList.add("hidden");
+
+      if (!response || !response.credential) {
+        errBox.textContent = "ไม่ได้รับข้อมูลยืนยันตัวตนจาก Google กรุณาลองใหม่อีกครั้ง";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      try {
+        const credential = firebase.auth.GoogleAuthProvider.credential(response.credential);
+        const result = await firebase.auth().signInWithCredential(credential);
+        const user = result.user;
+
+        if (!isAllowedLoginEmail(user.email)) {
+          await firebase.auth().signOut();
+          errBox.textContent = "อนุญาตเฉพาะบัญชีอีเมลมหาวิทยาลัยเกษตรศาสตร์ (@ku.th) หรือผู้ดูแลระบบที่กำหนดไว้เท่านั้น";
+          errBox.classList.remove("hidden");
+          return;
+        }
+
+        handleAuthenticatedEmail({
+          email: user.email,
+          name: user.displayName || user.email.split("@")[0],
+          isDemo: false
+        });
+      } catch (error) {
+        errBox.textContent = "เข้าสู่ระบบไม่สำเร็จ: " + error.message;
+        errBox.classList.remove("hidden");
+      }
+    }
+
     function logoutUser() {
+      if (window.google && google.accounts && google.accounts.id) {
+        try { google.accounts.id.disableAutoSelect(); } catch {}
+      }
       if (isFirebaseConfigured && firebase.auth().currentUser) {
         firebase.auth().signOut();
       }
       currentUser = null;
       pendingPresidentLogin = null;
+      adminEditMode = false;
       document.getElementById("president-mode-modal").classList.add("hidden");
       document.getElementById("auth-modal").classList.remove("hidden");
+      initGoogleIdentityServices();
     }
 
     // =========================================================================
@@ -2959,7 +3099,9 @@
 
     function canEditFormFields() {
       if (!currentUser) return false;
-      if (currentUser.role === "admin") return currentVoucher.Status === "DRAFT" || currentVoucher.Status === "REJECTED";
+      if (currentUser.role === "admin") {
+        return adminEditMode || currentVoucher.Status === "DRAFT" || currentVoucher.Status === "REJECTED";
+      }
       if (currentUser.role === "president") return false;
       return (currentVoucher.Status === "DRAFT" || currentVoucher.Status === "REJECTED") && isVoucherOwner();
     }
@@ -3212,7 +3354,185 @@
       }
 
       updateWorkflowProgressUI();
+      renderAdminVoucherTools();
       renderActionButtons();
+    }
+
+    function renderAdminVoucherTools() {
+      const box = document.getElementById("admin-voucher-tools");
+      const showTools = Boolean(currentUser?.role === "admin" && !currentVoucher.IsNew);
+      box.classList.toggle("hidden", !showTools);
+      if (!showTools) return;
+
+      document.getElementById("admin-edit-badge").classList.toggle("hidden", !adminEditMode);
+      document.getElementById("admin-status-editor").classList.toggle("hidden", !adminEditMode);
+      document.getElementById("btn-admin-save-edit").classList.toggle("hidden", !adminEditMode);
+
+      const toggleBtn = document.getElementById("btn-admin-toggle-edit");
+      if (adminEditMode) {
+        document.getElementById("admin-status-select").value = currentVoucher.Status;
+        toggleBtn.className = "py-2 px-3 bg-slate-600 hover:bg-slate-700 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all";
+        toggleBtn.innerHTML = `<i class="fa-solid fa-xmark"></i> ยกเลิกโหมดแก้ไข`;
+      } else {
+        toggleBtn.className = "py-2 px-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all";
+        toggleBtn.innerHTML = `<i class="fa-solid fa-pen-to-square"></i> แก้ไขใบเบิกนี้`;
+      }
+    }
+
+    function toggleAdminEditMode() {
+      if (currentUser?.role !== "admin" || currentVoucher.IsNew) return;
+      adminEditMode = !adminEditMode;
+      applyWorkflowPermissions();
+      if (adminEditMode) {
+        showToast("เปิดโหมดแก้ไขข้อมูลใบเบิก (Admin) — แก้ไขรายละเอียดหรือสถานะแล้วกดบันทึกได้เลย", "info");
+      }
+    }
+
+    async function saveAdminVoucherEdit() {
+      if (isSubmitting || currentUser?.role !== "admin" || currentVoucher.IsNew) return;
+
+      const projectName = document.getElementById("project-name").value.trim();
+      const requesterName = document.getElementById("requester-name").value.trim();
+      const studentId = document.getElementById("student-id").value.trim();
+      const phone = document.getElementById("student-phone").value.trim();
+      const department = getSelectedDepartment();
+      const nextStatus = document.getElementById("admin-status-select").value;
+
+      const items = [];
+      document.querySelectorAll("#expense-items-body tr").forEach(tr => {
+        const desc = tr.querySelector(".item-desc").value.trim();
+        const qty = parseFloat(tr.querySelector(".item-qty").value) || 0;
+        const price = parseFloat(tr.querySelector(".item-price").value) || 0;
+        if (desc && qty > 0 && price > 0) items.push({ desc, qty, price });
+      });
+
+      const totalAmount = calculateTotals();
+      if (!projectName || !requesterName || !department || items.length === 0 || totalAmount <= 0) {
+        showToast("กรุณากรอกข้อมูลโครงการ ผู้ขอเบิก ฝ่าย และรายการค่าใช้จ่ายให้ครบถ้วน", "warning");
+        return;
+      }
+
+      const existing = vouchers.find(v => v.VoucherNo === currentVoucher.VoucherNo) || {};
+      const updatedTrail = buildUpdatedAuditTrail(
+        safeJsonParse(existing.AuditTrailJson, currentVoucher.AuditTrail),
+        `Admin แก้ไขข้อมูลใบเบิก (สถานะ: ${nextStatus}, ยอด: ฿${formatBaht(totalAmount)})`
+      );
+
+      const payload = {
+        ...existing,
+        VoucherNo: currentVoucher.VoucherNo,
+        Status: nextStatus,
+        Date: document.getElementById("voucher-date").value,
+        ProjectName: projectName,
+        BudgetSource: document.getElementById("budget-source").value,
+        RequesterName: requesterName,
+        StudentId: studentId,
+        Year: CONFIG.FIXED_YEAR,
+        Department: department,
+        Phone: phone,
+        RequesterEmail: currentVoucher.RequesterEmail || existing.RequesterEmail || "",
+        TotalAmount: totalAmount,
+        BankInfo: document.getElementById("bank-note").value.trim(),
+        QrUrl: qrImageBase64,
+        ReceiptsJson: JSON.stringify(receiptImages),
+        ItemsJson: JSON.stringify(items),
+        SignaturesJson: JSON.stringify(signatures),
+        AuditTrailJson: JSON.stringify(updatedTrail)
+      };
+
+      const btn = document.getElementById("btn-admin-save-edit");
+      isSubmitting = true;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึก...`;
+
+      try {
+        let finalPayload = { ...payload };
+        if (CONFIG.WEB_APP_URL) {
+          const idToken = await getFirebaseIdToken();
+          const res = await fetch(CONFIG.WEB_APP_URL, {
+            method: "POST",
+            body: JSON.stringify({ action: "admin_update", idToken, voucher: payload })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const result = await res.json();
+          if (!result.ok) throw new Error(result.error || "บันทึกไม่สำเร็จ");
+          if (result.voucher) finalPayload = result.voucher;
+        }
+
+        const idx = vouchers.findIndex(v => v.VoucherNo === finalPayload.VoucherNo);
+        if (idx >= 0) vouchers[idx] = finalPayload;
+        saveLocalCache();
+
+        currentVoucher.Status = finalPayload.Status;
+        currentVoucher.AuditTrail = safeJsonParse(finalPayload.AuditTrailJson, updatedTrail);
+        adminEditMode = false;
+
+        applyWorkflowPermissions();
+        renderHistoryTable();
+        renderBudgetDashboard();
+        showToast(`บันทึกการแก้ไขใบเบิก ${finalPayload.VoucherNo} เรียบร้อยแล้ว`, "success");
+      } catch (err) {
+        showToast("แก้ไขไม่สำเร็จ: " + err.message, "error");
+      } finally {
+        isSubmitting = false;
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> บันทึกการแก้ไขใบเบิก (Admin)`;
+      }
+    }
+
+    function openDeleteVoucherModal(voucherNo) {
+      if (currentUser?.role !== "admin" || !voucherNo) return;
+      pendingDeleteVoucherNo = voucherNo;
+      document.getElementById("delete-voucher-target-no").textContent = voucherNo;
+      document.getElementById("delete-reason-input").value = "";
+      document.getElementById("delete-voucher-modal").classList.remove("hidden");
+    }
+
+    function closeDeleteVoucherModal() {
+      pendingDeleteVoucherNo = "";
+      document.getElementById("delete-voucher-modal").classList.add("hidden");
+    }
+
+    async function confirmDeleteVoucher() {
+      if (isSubmitting || currentUser?.role !== "admin" || !pendingDeleteVoucherNo) return;
+      const targetNo = pendingDeleteVoucherNo;
+      const reason = document.getElementById("delete-reason-input").value.trim() || "ลบโดยผู้ดูแลระบบ";
+
+      const btn = document.getElementById("btn-confirm-delete-voucher");
+      isSubmitting = true;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> กำลังลบ...`;
+
+      try {
+        if (CONFIG.WEB_APP_URL) {
+          const idToken = await getFirebaseIdToken();
+          const res = await fetch(CONFIG.WEB_APP_URL, {
+            method: "POST",
+            body: JSON.stringify({ action: "delete_voucher", idToken, voucherNo: targetNo, reason })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const result = await res.json();
+          if (!result.ok) throw new Error(result.error || "ลบไม่สำเร็จ");
+        }
+
+        vouchers = vouchers.filter(v => v.VoucherNo !== targetNo);
+        saveLocalCache();
+        closeDeleteVoucherModal();
+        renderHistoryTable();
+        renderBudgetDashboard();
+        if (currentVoucher.VoucherNo === targetNo) {
+          adminEditMode = false;
+          createNewVoucher();
+          switchTab("history");
+        }
+        showToast(`ลบใบเบิก ${targetNo} ออกจากระบบเรียบร้อยแล้ว`, "success");
+      } catch (err) {
+        showToast("ลบใบเบิกไม่สำเร็จ: " + err.message, "error");
+      } finally {
+        isSubmitting = false;
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-trash-can"></i> ลบถาวร`;
+      }
     }
 
     function updateWorkflowProgressUI() {
@@ -4607,7 +4927,18 @@
           btn.textContent = "เปิดดูเอกสาร";
         }
         btn.addEventListener("click", () => loadVoucherIntoForm(v.VoucherNo));
-        tr.querySelector(".action-cell").appendChild(btn);
+        const actionCell = tr.querySelector(".action-cell");
+        actionCell.appendChild(btn);
+
+        if (currentUser?.role === "admin") {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.title = "ลบใบเบิกนี้ถาวร (Admin)";
+          delBtn.className = "ml-1.5 px-2.5 py-1.5 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 rounded-lg text-xs font-bold transition-all";
+          delBtn.innerHTML = `<i class="fa-solid fa-trash-can"></i>`;
+          delBtn.addEventListener("click", () => openDeleteVoucherModal(v.VoucherNo));
+          actionCell.appendChild(delBtn);
+        }
 
         tbody.appendChild(tr);
       });
@@ -4616,6 +4947,7 @@
     function loadVoucherIntoForm(voucherNo) {
       const v = vouchers.find(item => item.VoucherNo === voucherNo);
       if (!v) return;
+      adminEditMode = false;
 
       currentVoucher = {
         VoucherNo: v.VoucherNo,
@@ -4832,6 +5164,7 @@
       createNewVoucher();
 
       if (isFirebaseConfigured) {
+        initGoogleIdentityServices();
         firebase.auth().onAuthStateChanged(async (user) => {
           if (user && user.email && isAllowedLoginEmail(user.email)) {
             handleAuthenticatedEmail({
