@@ -80,10 +80,10 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-[75] space-y-2 no-print pointer-events-none"></div>
 
-  <!-- MODAL: ยืนยันกรณีเตือนพิเศษ (เกินงบประมาณ / ยอดซ้ำ) -->
+  <!-- MODAL: ยืนยันกรณีเตือนพิเศษ (เกินงบประมาณ / ยอดซ้ำ / หัวบิลภาควิชาฯ) -->
   <div id="confirm-guard-modal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[65] flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-amber-300 overflow-hidden">
-      <div class="bg-amber-500 px-5 py-4 text-slate-950 flex items-center justify-between">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-amber-300 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="bg-amber-500 px-5 py-4 text-slate-950 flex items-center justify-between shrink-0">
         <h3 id="confirm-guard-title" class="font-bold text-base flex items-center gap-2">
           <i class="fa-solid fa-triangle-exclamation"></i> กรุณาตรวจสอบก่อนดำเนินการ
         </h3>
@@ -91,11 +91,11 @@
           <i class="fa-solid fa-xmark text-lg"></i>
         </button>
       </div>
-      <div class="p-5 space-y-4">
-        <div id="confirm-guard-body" class="text-xs text-slate-700 space-y-2 leading-relaxed"></div>
-        <div class="flex justify-end gap-2 pt-1">
-          <button type="button" onclick="closeConfirmGuardModal(false)" class="px-4 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl">กลับไปตรวจสอบ</button>
-          <button type="button" onclick="closeConfirmGuardModal(true)" class="px-4 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl flex items-center gap-1.5">
+      <div class="p-5 space-y-4 overflow-y-auto">
+        <div id="confirm-guard-body" class="text-xs text-slate-700 space-y-2.5 leading-relaxed"></div>
+        <div class="flex flex-wrap justify-end gap-2 pt-1">
+          <button type="button" id="confirm-guard-cancel-btn" onclick="closeConfirmGuardModal(false)" class="px-4 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl">กลับไปตรวจสอบ</button>
+          <button type="button" id="confirm-guard-ok-btn" onclick="closeConfirmGuardModal(true)" class="px-4 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl flex items-center gap-1.5">
             <i class="fa-solid fa-check"></i> ยืนยันดำเนินการต่อ
           </button>
         </div>
@@ -183,6 +183,13 @@
         </div>
 
         <div id="bill-panel-ai" class="space-y-3">
+          <div id="bill-dept-header-notice" class="hidden p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-[11px] text-indigo-900 leading-relaxed">
+            <div class="font-bold text-indigo-950 flex items-center gap-1.5 mb-1">
+              <i class="fa-solid fa-building-columns text-indigo-600"></i>
+              โหมดตรวจสอบหัวบิลอัตโนมัติ (งบกิจกรรมนิสิต ภาควิชาฯ)
+            </div>
+            <p>AI จะตรวจสอบหัวบิลและเลขประจำตัวผู้เสียภาษี <strong class="font-mono">0994000159382</strong> ให้อัตโนมัติพร้อมอ่านรายการสินค้า</p>
+          </div>
           <label class="flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-emerald-300 rounded-xl cursor-pointer bg-emerald-50/40 hover:bg-emerald-50 transition-all">
             <i class="fa-solid fa-file-invoice text-2xl text-emerald-600 mb-1.5"></i>
             <span class="text-xs font-bold text-slate-700">คลิกเพื่อเลือกรูปใบเสร็จหรือใบเสนอราคา</span>
@@ -210,6 +217,7 @@
         </div>
 
         <div id="bill-preview-section" class="hidden space-y-3 pt-2 border-t border-slate-200">
+          <div id="bill-header-check-banner" class="hidden rounded-xl p-2.5 text-[11px] font-semibold flex items-start gap-2"></div>
           <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-900 flex items-center gap-2">
             <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
             <span>พบ <strong id="bill-parsed-count">0</strong> รายการ — กรุณาตรวจสอบชื่อรายการ จำนวน และราคาให้ตรงกับบิลจริง (เช็ก VAT/ส่วนลด) ก่อนกดนำเข้า</span>
@@ -575,11 +583,27 @@
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">แหล่งงบประมาณ</label>
-              <select id="budget-source" onchange="syncPreview()" class="editable-field w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+              <select id="budget-source" onchange="onBudgetSourceChange()" class="editable-field w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
                 <option value="เงินกองกลางชุมนุม (AeroClub Fund)">เงินกองกลางชุมนุม</option>
                 <option value="งบกิจกรรมนิสิต ภาควิชาฯ">งบกิจกรรมนิสิต ภาควิชาฯ</option>
                 <option value="เงินสปอนเซอร์ภายนอก">เงินสปอนเซอร์ภายนอก</option>
               </select>
+            </div>
+          </div>
+
+          <div id="dept-header-info-banner" class="hidden mb-4 p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-950">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <span class="font-bold text-indigo-900 flex items-center gap-1.5">
+                <i class="fa-solid fa-file-shield text-indigo-600"></i>
+                หัวบิลที่ต้องระบุสำหรับ "งบกิจกรรมนิสิต ภาควิชาฯ" (ระบบ AI จะตรวจสอบให้อัตโนมัติเมื่ออัปโหลดบิล)
+              </span>
+              <button type="button" onclick="copyDeptReceiptHeader()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center gap-1 transition-all">
+                <i class="fa-solid fa-copy"></i> คัดลอกหัวบิล
+              </button>
+            </div>
+            <div class="bg-white/90 border border-indigo-200/80 rounded-lg p-2.5 text-[11px] text-slate-800 leading-relaxed select-all">
+              <div>ภาควิชาวิศวกรรมการบินและอวกาศ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยเกษตรศาสตร์ เลขที่ 50 ถนนงามวงศ์วาน แขวงลาดยาว เขตจตุจักร กรุงเทพฯ 10900</div>
+              <div class="font-bold text-indigo-900 mt-0.5">เลขที่ประจำตัวผู้เสียภาษี : <span class="font-mono">0994000159382</span></div>
             </div>
           </div>
 
@@ -731,6 +755,11 @@
                 <span class="text-xs font-semibold text-slate-600">+ เพิ่มรูปใบเสร็จ</span>
                 <input type="file" id="receipt-files-input" accept="image/jpeg,image/png,image/webp" multiple onchange="handleReceiptsUpload(event)" class="editable-field hidden">
               </label>
+
+              <div id="receipt-header-checking-indicator" class="hidden mt-2.5 p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-[11px] text-indigo-800 font-bold flex items-center justify-center gap-2">
+                <i class="fa-solid fa-spinner fa-spin"></i>
+                <span>AI กำลังตรวจสอบหัวบิลภาควิชาฯ และเลขประจำตัวผู้เสียภาษี...</span>
+              </div>
 
               <div id="receipts-thumb-list" class="grid grid-cols-3 gap-2 mt-3"></div>
             </div>
@@ -1446,13 +1475,110 @@
       }
     }
 
-    function askConfirmGuard(title, htmlLines) {
+    const DEPT_RECEIPT_HEADER_LINE1 = "ภาควิชาวิศวกรรมการบินและอวกาศ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยเกษตรศาสตร์ เลขที่ 50 ถนนงามวงศ์วาน แขวงลาดยาว เขตจตุจักร กรุงเทพฯ 10900";
+    const DEPT_RECEIPT_HEADER_LINE2 = "เลขที่ประจำตัวผู้เสียภาษี : 0994000159382";
+
+    function isDepartmentBudgetSourceSelected() {
+      const src = (document.getElementById("budget-source")?.value || "").trim();
+      return src.includes("งบกิจกรรมนิสิต") && src.includes("ภาควิชา");
+    }
+
+    function updateDepartmentHeaderBanner() {
+      const isDept = isDepartmentBudgetSourceSelected();
+      const formBanner = document.getElementById("dept-header-info-banner");
+      if (formBanner) formBanner.classList.toggle("hidden", !isDept);
+      const modalBanner = document.getElementById("bill-dept-header-notice");
+      if (modalBanner) modalBanner.classList.toggle("hidden", !isDept);
+    }
+
+    function onBudgetSourceChange() {
+      updateDepartmentHeaderBanner();
+      syncPreview();
+    }
+
+    async function copyDeptReceiptHeader() {
+      const text = `${DEPT_RECEIPT_HEADER_LINE1}\n${DEPT_RECEIPT_HEADER_LINE2}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("คัดลอกข้อความหัวบิลและเลขผู้เสียภาษีเรียบร้อยแล้ว", "success");
+      } catch (e) {
+        showToast("ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาลากคลุมข้อความในกรอบเพื่อคัดลอก", "warning");
+      }
+    }
+
+    function askConfirmGuard(title, htmlLines, options = {}) {
       return new Promise(resolve => {
         confirmGuardResolver = resolve;
         document.getElementById("confirm-guard-title").innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(title)}`;
         document.getElementById("confirm-guard-body").innerHTML = htmlLines;
+        const cancelBtn = document.getElementById("confirm-guard-cancel-btn");
+        const okBtn = document.getElementById("confirm-guard-ok-btn");
+        if (cancelBtn) cancelBtn.textContent = options.cancelText || "กลับไปตรวจสอบ";
+        if (okBtn) okBtn.innerHTML = `<i class="fa-solid fa-check"></i> ${escapeHtml(options.confirmText || "ยืนยันดำเนินการต่อ")}`;
         document.getElementById("confirm-guard-modal").classList.remove("hidden");
       });
+    }
+
+    async function promptDepartmentHeaderConfirmation(fileName, headerCheck) {
+      const hc = headerCheck || {};
+      const detectedHeader = String(hc.detectedHeader || "").trim();
+      const detectedTaxId = String(hc.detectedTaxId || "").trim();
+      const issues = Array.isArray(hc.missingOrWrong) ? hc.missingOrWrong.filter(Boolean) : [];
+      const issuesHtml = issues.length > 0
+        ? `<ul class="list-disc pl-4 space-y-0.5 text-rose-700 font-semibold">${issues.map(m => `<li>${escapeHtml(m)}</li>`).join("")}</ul>`
+        : `<p class="text-rose-700 font-semibold">ไม่พบข้อมูลหัวบิลภาควิชาฯ หรือเลขประจำตัวผู้เสียภาษีครบถ้วนตาม Format</p>`;
+
+      const bodyHtml = `
+        <p class="font-bold text-slate-800">
+          ไฟล์: <span class="font-mono text-indigo-700">${escapeHtml(fileName || "ใบเสร็จ")}</span>
+        </p>
+        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-1.5">
+          <div class="font-bold text-rose-800"><i class="fa-solid fa-circle-xmark mr-1"></i> ผลการตรวจสอบจาก AI:</div>
+          ${issuesHtml}
+          <div class="text-[11px] text-slate-600 pt-1 border-t border-rose-200/70 space-y-0.5">
+            <div><strong>หัวบิลที่อ่านได้:</strong> ${escapeHtml(detectedHeader || "(ไม่พบหัวบิลผู้ซื้อในรูป)")}</div>
+            <div><strong>เลขผู้เสียภาษีที่อ่านได้:</strong> <span class="font-mono">${escapeHtml(detectedTaxId || "(ไม่พบ)")}</span></div>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-1">
+          <div class="font-bold text-indigo-900">รูปแบบหัวบิลที่ถูกต้องสำหรับ "งบกิจกรรมนิสิต ภาควิชาฯ":</div>
+          <div class="text-[11px] text-slate-800 bg-white/90 rounded-lg p-2 border border-indigo-100">
+            <div>${escapeHtml(DEPT_RECEIPT_HEADER_LINE1)}</div>
+            <div class="font-bold text-indigo-900 mt-0.5">${escapeHtml(DEPT_RECEIPT_HEADER_LINE2)}</div>
+          </div>
+        </div>
+        <p class="font-bold text-slate-900 text-[13px] pt-1">
+          คุณแน่ใจว่าหัวบิลในเอกสารนี้เขียนถูกต้องตาม Format แล้วใช่หรือไม่?
+        </p>
+        <p class="text-[11px] text-slate-500">
+          หากกด <strong>"ใช่"</strong> ระบบจะอนุญาตให้ใช้ไฟล์นี้และส่งต่อเอกสารได้ตามปกติ (หรือกดยกเลิกเพื่อกลับไปแก้ไข/อัปโหลดใหม่)
+        </p>
+      `;
+
+      return askConfirmGuard(
+        "AI ตรวจพบว่าหัวบิลอาจไม่ตรงตาม Format ภาควิชาฯ",
+        bodyHtml,
+        {
+          cancelText: "ไม่ใช่ / อัปโหลดใหม่",
+          confirmText: "ใช่ แน่ใจว่าถูกต้องตาม Format แล้ว (ส่งต่อได้)"
+        }
+      );
+    }
+
+    async function checkSingleReceiptHeaderWithAi(imageDataUrl) {
+      const idToken = await getFirebaseIdToken();
+      const res = await fetch(CONFIG.WEB_APP_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "check_receipt_header",
+          idToken,
+          imageDataUrl
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const result = await res.json();
+      if (!result.ok) throw new Error(result.error || "ไม่สามารถตรวจสอบหัวบิลได้");
+      return result.headerCheck;
     }
 
     function closeConfirmGuardModal(confirmed) {
@@ -2129,8 +2255,11 @@
       if (!canEditFormFields()) return;
       parsedBillItems = [];
       document.getElementById("bill-preview-section").classList.add("hidden");
+      const hcBanner = document.getElementById("bill-header-check-banner");
+      if (hcBanner) hcBanner.classList.add("hidden");
       document.getElementById("bill-scan-loading").classList.add("hidden");
       document.getElementById("bill-paste-input").value = "";
+      updateDepartmentHeaderBanner();
       switchBillImportMode("ai");
       document.getElementById("bill-import-modal").classList.remove("hidden");
     }
@@ -2157,23 +2286,63 @@
       if (!file) return;
 
       const loadingEl = document.getElementById("bill-scan-loading");
+      const hcBanner = document.getElementById("bill-header-check-banner");
       loadingEl.classList.remove("hidden");
       document.getElementById("bill-preview-section").classList.add("hidden");
+      if (hcBanner) hcBanner.classList.add("hidden");
 
       try {
         const compressed = await compressImageToDataUrl(file, 1400, 0.82);
-        receiptImages.push({ name: file.name, url: compressed });
-        renderReceiptThumbs();
-        syncPreview();
+        const isDeptSource = isDepartmentBudgetSourceSelected();
 
         const idToken = await getFirebaseIdToken();
         const res = await fetch(CONFIG.WEB_APP_URL, {
           method: "POST",
-          body: JSON.stringify({ action: "parse_bill", idToken, imageDataUrl: compressed })
+          body: JSON.stringify({
+            action: "parse_bill",
+            idToken,
+            imageDataUrl: compressed,
+            budgetSource: document.getElementById("budget-source").value,
+            checkDepartmentHeader: isDeptSource
+          })
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const result = await res.json();
         if (!result.ok) throw new Error(result.error || "ไม่สามารถอ่านรายการจากบิลได้");
+
+        let headerStatus = "";
+        if (isDeptSource && result.headerCheck) {
+          if (result.headerCheck.isValid) {
+            headerStatus = "valid";
+            if (hcBanner) {
+              hcBanner.className = "rounded-xl p-2.5 text-[11px] font-semibold flex items-start gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800";
+              hcBanner.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 mt-0.5"></i><span>AI ตรวจสอบหัวบิลภาควิชาฯ และเลขประจำตัวผู้เสียภาษี <strong class="font-mono">0994000159382</strong> ถูกต้องตาม Format แล้ว</span>`;
+              hcBanner.classList.remove("hidden");
+            }
+          } else {
+            loadingEl.classList.add("hidden");
+            const confirmed = await promptDepartmentHeaderConfirmation(file.name, result.headerCheck);
+            if (!confirmed) {
+              showToast("ยกเลิกการแนบไฟล์บิลนี้แล้ว กรุณาตรวจสอบหัวบิลและอัปโหลดใหม่อีกครั้ง", "warning");
+              return;
+            }
+            headerStatus = "confirmed_by_user";
+            if (hcBanner) {
+              hcBanner.className = "rounded-xl p-2.5 text-[11px] font-semibold flex items-start gap-2 bg-amber-50 border border-amber-200 text-amber-900";
+              hcBanner.innerHTML = `<i class="fa-solid fa-circle-info text-amber-600 mt-0.5"></i><span>ผู้ขอเบิกยืนยันว่าหัวบิลถูกต้องตาม Format แล้ว — สามารถนำเข้ารายการและส่งต่อเอกสารได้</span>`;
+              hcBanner.classList.remove("hidden");
+            }
+          }
+        }
+
+        receiptImages.push({
+          name: file.name,
+          url: compressed,
+          headerStatus: headerStatus,
+          headerCheck: result.headerCheck || null
+        });
+        renderReceiptThumbs();
+        syncPreview();
 
         parsedBillItems = (result.items || []).map(it => ({
           desc: String(it.desc || "").trim(),
@@ -2182,7 +2351,7 @@
         })).filter(it => it.desc);
 
         if (parsedBillItems.length === 0) {
-          showToast("ไม่พบรายการสินค้าในรูปบิลนี้ กรุณาลองถ่ายให้ชัดขึ้นหรือใช้โหมดวางข้อความ", "warning");
+          showToast("แนบรูปบิลแล้ว แต่ไม่พบรายการสินค้าในรูป กรุณากรอกรายการเองหรือใช้โหมดวางข้อความ", "warning");
         } else {
           renderParsedBillPreview();
           showToast(`AI อ่านรายการจากบิลสำเร็จ ${parsedBillItems.length} รายการ`, "success");
@@ -2416,21 +2585,59 @@
       const files = Array.from(input.files || []);
       if (files.length === 0) return;
 
+      const isDeptSource = isDepartmentBudgetSourceSelected();
+      const indicator = document.getElementById("receipt-header-checking-indicator");
       let addedCount = 0;
+
       for (const file of files) {
         try {
-          const compressed = await compressImageToDataUrl(file, 1000, 0.72);
-          receiptImages.push({ name: file.name, url: compressed });
+          const compressed = await compressImageToDataUrl(file, isDeptSource ? 1400 : 1000, isDeptSource ? 0.82 : 0.72);
+          let headerStatus = "";
+          let headerCheck = null;
+
+          if (isDeptSource) {
+            if (indicator) indicator.classList.remove("hidden");
+            try {
+              headerCheck = await checkSingleReceiptHeaderWithAi(compressed);
+              if (indicator) indicator.classList.add("hidden");
+              if (headerCheck && headerCheck.isValid) {
+                headerStatus = "valid";
+                showToast(`${file.name}: AI ตรวจหัวบิลภาควิชาฯ ถูกต้องตาม Format`, "success");
+              } else {
+                const confirmed = await promptDepartmentHeaderConfirmation(file.name, headerCheck);
+                if (!confirmed) {
+                  showToast(`ยกเลิกการแนบ ${file.name} แล้ว กรุณาอัปโหลดไฟล์ที่หัวบิลถูกต้องใหม่`, "warning");
+                  continue;
+                }
+                headerStatus = "confirmed_by_user";
+                showToast(`${file.name}: ยืนยันหัวบิลแล้ว สามารถส่งต่อเอกสารได้`, "info");
+              }
+            } catch (aiErr) {
+              if (indicator) indicator.classList.add("hidden");
+              showToast(`ไม่สามารถตรวจหัวบิลด้วย AI ได้ (${aiErr.message}) — กรุณาตรวจสอบหัวบิลด้วยตนเอง`, "warning");
+            }
+          }
+
+          receiptImages.push({
+            name: file.name,
+            url: compressed,
+            headerStatus: headerStatus,
+            headerCheck: headerCheck
+          });
           addedCount++;
         } catch (err) {
+          if (indicator) indicator.classList.add("hidden");
           showToast(`${file.name}: ${err.message}`, "error");
         }
       }
+      if (indicator) indicator.classList.add("hidden");
       input.value = "";
       if (addedCount > 0) {
         renderReceiptThumbs();
         syncPreview();
-        showToast(`แนบรูปใบเสร็จเพิ่ม ${addedCount} รูปแล้ว`, "success");
+        if (!isDeptSource) {
+          showToast(`แนบรูปใบเสร็จเพิ่ม ${addedCount} รูปแล้ว`, "success");
+        }
       }
     }
 
@@ -2451,6 +2658,18 @@
         imgEl.alt = img.name || `ใบเสร็จ ${idx + 1}`;
         imgEl.className = "w-full h-full object-cover";
         wrapper.appendChild(imgEl);
+
+        if (img.headerStatus === "valid") {
+          const badge = document.createElement("span");
+          badge.className = "absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-emerald-600/90 text-white text-[9px] font-bold shadow";
+          badge.textContent = "หัวบิลตรง";
+          wrapper.appendChild(badge);
+        } else if (img.headerStatus === "confirmed_by_user") {
+          const badge = document.createElement("span");
+          badge.className = "absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-amber-500/95 text-slate-950 text-[9px] font-bold shadow";
+          badge.textContent = "ยืนยันหัวบิลแล้ว";
+          wrapper.appendChild(badge);
+        }
 
         if (editable) {
           const btn = document.createElement("button");
@@ -2908,7 +3127,11 @@
         TotalAmount: totalAmount,
         BankInfo: document.getElementById("bank-note").value.trim(),
         QrUrl: qrImageBase64,
-        ReceiptsJson: JSON.stringify(receiptImages),
+        ReceiptsJson: JSON.stringify(receiptImages.map(r => ({
+          name: r.name,
+          url: r.url,
+          headerStatus: r.headerStatus || ""
+        }))),
         ItemsJson: JSON.stringify(items),
         SignaturesJson: JSON.stringify(signatures)
       };
@@ -3223,6 +3446,52 @@
 
       const preservedRequesterEmail = currentVoucher.RequesterEmail || currentUser?.email || "";
 
+      // Guard 0: ตรวจสอบหัวบิลภาควิชาฯ หากเลือก "งบกิจกรรมนิสิต ภาควิชาฯ" และมีรูปใบเสร็จที่ยังไม่ได้ตรวจ/ยืนยัน
+      if (nextStatus === "PENDING_TREASURER" && isDepartmentBudgetSourceSelected() && receiptImages.length > 0) {
+        for (let i = 0; i < receiptImages.length; i++) {
+          const rec = receiptImages[i];
+          if (rec.headerStatus === "valid" || rec.headerStatus === "confirmed_by_user") continue;
+
+          let hc = rec.headerCheck || null;
+          if (!hc && typeof rec.url === "string" && rec.url.startsWith("data:image/")) {
+            const indicator = document.getElementById("receipt-header-checking-indicator");
+            if (indicator) indicator.classList.remove("hidden");
+            try {
+              hc = await checkSingleReceiptHeaderWithAi(rec.url);
+              rec.headerCheck = hc;
+            } catch (aiErr) {
+              hc = {
+                isValid: false,
+                detectedHeader: "",
+                detectedTaxId: "",
+                missingOrWrong: ["ยังไม่ได้ตรวจสอบหัวบิลด้วย AI (" + aiErr.message + ")"]
+              };
+            } finally {
+              if (indicator) indicator.classList.add("hidden");
+            }
+          }
+
+          if (hc && hc.isValid) {
+            rec.headerStatus = "valid";
+            renderReceiptThumbs();
+            continue;
+          }
+
+          const okHeader = await promptDepartmentHeaderConfirmation(
+            rec.name || `ใบเสร็จที่ ${i + 1}`,
+            hc || {
+              isValid: false,
+              detectedHeader: "",
+              detectedTaxId: "",
+              missingOrWrong: ["ไฟล์นี้ถูกแนบก่อนเปลี่ยนแหล่งงบเป็น 'งบกิจกรรมนิสิต ภาควิชาฯ' กรุณาตรวจสอบหัวบิลให้ตรง Format"]
+            }
+          );
+          if (!okHeader) return;
+          rec.headerStatus = "confirmed_by_user";
+          renderReceiptThumbs();
+        }
+      }
+
       // Guard 1: ตรวจสอบใบเบิกซ้ำ
       if (nextStatus === "PENDING_TREASURER") {
         const dup = vouchers.find(v =>
@@ -3274,7 +3543,11 @@
         PayMethod: "PromptPay / QR Transfer",
         BankInfo: document.getElementById("bank-note").value.trim(),
         QrUrl: qrImageBase64,
-        ReceiptsJson: JSON.stringify(receiptImages),
+        ReceiptsJson: JSON.stringify(receiptImages.map(r => ({
+          name: r.name,
+          url: r.url,
+          headerStatus: r.headerStatus || ""
+        }))),
         ItemsJson: JSON.stringify(items),
         SignaturesJson: JSON.stringify(signatures)
       };
@@ -3993,7 +4266,7 @@
         renderAdminQuickLinks(data.adminLinks);
         document.getElementById("admin-mail-quota").textContent = `${data.mailQuota ?? "-"} ฉบับ`;
         document.getElementById("admin-gemini-status").innerHTML = data.hasGeminiKey
-          ? `<span class="text-emerald-600"><i class="fa-solid fa-circle-check mr-1"></i>เปิดใช้งานแล้ว</span>`
+          ? `<span class="text-emerald-600"><i class="fa-solid fa-circle-check mr-1"></i>เปิดใช้งานแล้ว (${escapeHtml(data.geminiModel || "gemini-3.5-flash-lite")})</span>`
           : `<span class="text-amber-600"><i class="fa-solid fa-circle-exclamation mr-1"></i>ยังไม่ได้ใส่ API Key</span>`;
         document.getElementById("admin-discord-status").innerHTML = data.hasDiscordWebhook
           ? `<span class="text-emerald-600"><i class="fa-solid fa-circle-check mr-1"></i>เชื่อมต่อแล้ว</span>`
@@ -4349,6 +4622,7 @@
       });
 
       calculateTotals();
+      updateDepartmentHeaderBanner();
       applyWorkflowPermissions();
       switchTab("form");
     }
@@ -4407,6 +4681,7 @@
       document.getElementById("sig-name-president").textContent = "รอการอนุมัติ";
       document.getElementById("sig-time-president").textContent = "-";
 
+      updateDepartmentHeaderBanner();
       applyWorkflowPermissions();
       addExpenseRow();
       calculateTotals();
