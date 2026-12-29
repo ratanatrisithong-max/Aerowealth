@@ -280,6 +280,196 @@
     </div>
   </div>
 
+  <!-- MODAL: แก้ไขงบประมาณควบคุมแยกตามฝ่าย -->
+  <div id="dept-budget-edit-modal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[60] flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="aerospace-header px-5 py-4 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-table-columns text-emerald-300 text-lg"></i>
+          <div>
+            <h3 class="font-bold text-base leading-tight">แก้ไขงบประมาณควบคุมแยกตามฝ่าย</h3>
+            <p class="text-[11px] text-slate-300">ปรับงบตั้งต้น งบใหม่ หมายเหตุ และงบรวมทั้งหมด (ระบบคำนวณยอดสุทธิและยอดเหลืออัตโนมัติ)</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeDeptBudgetEditModal()" class="text-white/80 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto flex-1">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">กำไรจากการพรี (บาท)</label>
+            <input type="number" id="edit-dept-preorder-profit" min="0" step="1" oninput="recalcDeptBudgetEditorSummary()" class="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-mono font-bold focus:ring-2 focus:ring-emerald-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-emerald-800 mb-1">งบรวมทั้งหมด / รวม (บาท)</label>
+            <input type="number" id="edit-dept-total-budget" min="0" step="1" oninput="recalcDeptBudgetEditorSummary()" class="w-full px-3 py-1.5 bg-emerald-50 border border-emerald-300 rounded-lg text-sm font-mono font-bold text-emerald-900 focus:ring-2 focus:ring-emerald-500 outline-none">
+          </div>
+          <div class="p-2 rounded-lg bg-white border border-slate-200 flex flex-col justify-center">
+            <span class="text-[10px] font-semibold text-slate-500">จัดสรรเข้าฝ่ายรวม (สุทธิ)</span>
+            <span id="edit-dept-allocated-sum" class="text-sm font-bold font-mono text-sky-700 mt-0.5">฿0.00</span>
+          </div>
+          <div class="p-2 rounded-lg bg-amber-50 border border-amber-200 flex flex-col justify-center">
+            <span class="text-[10px] font-semibold text-amber-800">เหลือ (ยังไม่จัดสรรเข้าฝ่าย)</span>
+            <span id="edit-dept-unallocated-rem" class="text-sm font-bold font-mono text-rose-600 mt-0.5">฿0.00</span>
+          </div>
+        </div>
+
+        <div id="dept-budget-editor-list" class="space-y-4"></div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <button type="button" onclick="resetDeptBudgetEditorToDefault()" class="px-3 py-2 text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-200 rounded-xl transition-all">
+          <i class="fa-solid fa-rotate-left mr-1"></i> โหลดตารางมาตรฐาน (฿134,000)
+        </button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeDeptBudgetEditModal()" class="px-4 py-2 text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl">ยกเลิก</button>
+          <button type="button" id="btn-save-dept-budget" onclick="saveDeptBudgetControlForm()" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl flex items-center gap-1.5 shadow">
+            <i class="fa-solid fa-floppy-disk"></i> บันทึกงบควบคุมรายฝ่าย
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: เหรัญญิกอัปโหลดสเตทเมนต์ & ชี้แจงรายการงบประมาณ -->
+  <div id="statement-upload-modal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[60] flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="aerospace-header px-5 py-4 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-file-invoice-dollar text-amber-300 text-lg"></i>
+          <div>
+            <h3 class="font-bold text-base leading-tight">อัปโหลด Statement & ชี้แจงการอัปเดตงบประมาณ</h3>
+            <p class="text-[11px] text-slate-300">สำหรับเหรัญญิกแนบ Bank Statement (รูปภาพ / PDF) เพื่อชี้แจงความเคลื่อนไหวงบประมาณอย่างโปร่งใส</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeStatementUploadModal()" class="text-white/80 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitStatementUploadForm(event)" class="p-5 space-y-4 overflow-y-auto flex-1">
+        <!-- แนบไฟล์สเตทเมนต์ + AI สรุป -->
+        <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-bold text-amber-950 flex items-center gap-1.5">
+              <i class="fa-solid fa-cloud-arrow-up text-amber-600"></i> ไฟล์สเตทเมนต์ธนาคาร (JPEG / PNG / WebP / PDF ไม่เกิน 5MB) <span class="text-rose-500">*</span>
+            </label>
+            <button type="button" id="btn-ai-parse-statement" onclick="handleAiParseStatement()" class="hidden px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[11px] font-bold flex items-center gap-1.5 shadow-sm transition-all">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> ให้ AI ช่วยสรุปรายการจาก Statement
+            </button>
+          </div>
+
+          <label class="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-amber-300 rounded-xl cursor-pointer bg-white hover:bg-amber-50 transition-all">
+            <i class="fa-solid fa-file-pdf text-xl text-amber-500 mb-1"></i>
+            <span id="statement-file-label" class="text-xs font-bold text-slate-700">คลิกเพื่อเลือกไฟล์สเตทเมนต์ (รูปภาพหรือ PDF)</span>
+            <span class="text-[11px] text-slate-500">แนะนำให้ปิดบังเลขบัญชีเต็มก่อนอัปโหลดหากไม่จำเป็นต้องแสดง</span>
+            <input type="file" id="statement-file-input" accept="image/jpeg,image/png,image/webp,application/pdf" onchange="handleStatementFileSelected(event)" class="hidden">
+          </label>
+
+          <div id="statement-file-preview" class="hidden flex items-center justify-between gap-3 bg-white border border-amber-200 rounded-xl p-2.5 text-xs">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img id="statement-img-thumb" class="hidden w-12 h-12 object-cover rounded-lg border border-slate-200 shrink-0" alt="Statement Preview">
+              <div id="statement-pdf-badge" class="hidden w-12 h-12 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center text-lg shrink-0">
+                <i class="fa-solid fa-file-pdf"></i>
+              </div>
+              <div class="min-w-0">
+                <div id="statement-file-name" class="font-bold text-slate-800 truncate">-</div>
+                <div id="statement-file-meta" class="text-[11px] text-slate-500">-</div>
+              </div>
+            </div>
+            <button type="button" onclick="clearSelectedStatementFile()" class="px-2.5 py-1 text-rose-600 hover:bg-rose-50 rounded-lg font-bold text-[11px] shrink-0">
+              <i class="fa-solid fa-trash-can mr-1"></i> ลบไฟล์
+            </button>
+          </div>
+
+          <div id="statement-ai-loading" class="hidden p-2.5 rounded-lg bg-indigo-50 border border-indigo-200 text-xs text-indigo-800 font-bold flex items-center justify-center gap-2">
+            <i class="fa-solid fa-spinner fa-spin"></i> AI กำลังอ่านและสรุปรายการจาก Statement กรุณารอสักครู่...
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">หัวข้อรอบสเตทเมนต์ / รายการอัปเดต <span class="text-rose-500">*</span></label>
+            <input type="text" id="stmt-title" required placeholder="เช่น อัปเดต Statement รอบวันที่ 22-29 ธ.ค. 2569 (ชี้แจงเงินพรีออเดอร์และค่าข้าวกล่อง)" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">วันที่ตามสเตทเมนต์ <span class="text-rose-500">*</span></label>
+            <input type="date" id="stmt-date" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">ประเภทการอัปเดต</label>
+            <select id="stmt-category" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+              <option value="ชี้แจงยอดคงเหลือประจำรอบ">ชี้แจงยอดคงเหลือประจำรอบ</option>
+              <option value="อัปเดตงบประมาณรับเข้าเพิ่ม">อัปเดตงบประมาณรับเข้าเพิ่ม</option>
+              <option value="ชี้แจงรายการโอนออก / ปรับปรุงงบ">ชี้แจงรายการโอนออก / ปรับปรุงงบ</option>
+              <option value="สรุปกำไรจากการพรีออเดอร์">สรุปกำไรจากการพรีออเดอร์</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">ยอดคงเหลือในบัญชีตามสเตทเมนต์ (บาท)</label>
+            <input type="number" id="stmt-balance" step="0.01" placeholder="เช่น 134000" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono font-bold focus:ring-2 focus:ring-emerald-500 outline-none">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">ยอดเปลี่ยนแปลงงบ +/- (บาท, ถ้ามี)</label>
+            <input type="number" id="stmt-delta" step="0.01" placeholder="เช่น +6000 หรือ -5000" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-emerald-500 outline-none">
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">โครงการ / ฝ่ายที่เกี่ยวข้อง</label>
+            <select id="stmt-scope" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+              <option value="ภาพรวมทั้งหมด">ภาพรวมทั้งหมด</option>
+              <option value="AERO CAMP 2026">AERO CAMP 2026</option>
+              <option value="AERO CSR">AERO CSR</option>
+              <option value="ฝ่ายพัสดุ">ฝ่ายพัสดุ</option>
+              <option value="ฝ่ายสวัสดิการ">ฝ่ายสวัสดิการ</option>
+              <option value="ฝ่ายวิชาการ">ฝ่ายวิชาการ</option>
+              <option value="ฝ่ายศิลป์">ฝ่ายศิลป์</option>
+              <option value="ฝ่ายสัน (นันทนาการ)">ฝ่ายสัน (นันทนาการ)</option>
+              <option value="ฝ่ายประสานงาน">ฝ่ายประสานงาน</option>
+              <option value="อื่นๆ">อื่นๆ</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">คำชี้แจงรายละเอียดรายการงบประมาณ <span class="text-rose-500">*</span></label>
+            <textarea id="stmt-notes" rows="4" required placeholder="อธิบายที่มาของยอดเงินเข้า-ออก การปรับเพดานงบแต่ละฝ่าย หรือข้อสังเกตจาก Statement เพื่อชี้แจงต่อสมาชิกชุมนุม..." class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs leading-relaxed focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+          </div>
+        </div>
+
+        <!-- อัปเดตยอดงบควบคุมรวมไปพร้อมกัน -->
+        <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
+          <label class="flex items-center gap-2 text-xs font-bold text-emerald-950 cursor-pointer">
+            <input type="checkbox" id="stmt-sync-budget-checkbox" onchange="toggleStmtBudgetSyncFields()" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500">
+            <span>อัปเดตตัวเลข "งบรวมทั้งหมด / กำไรจากการพรี" ในตารางงบควบคุมรายฝ่ายไปพร้อมกัน</span>
+          </label>
+          <div id="stmt-sync-budget-fields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div>
+              <label class="block text-[11px] font-bold text-emerald-800 mb-1">งบควบคุมรวมใหม่ (บาท)</label>
+              <input type="number" id="stmt-new-total-budget" min="0" step="1" class="w-full px-3 py-1.5 bg-white border border-emerald-300 rounded-lg text-sm font-mono font-bold">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-emerald-800 mb-1">กำไรจากการพรีใหม่ (บาท)</label>
+              <input type="number" id="stmt-new-preorder-profit" min="0" step="1" class="w-full px-3 py-1.5 bg-white border border-emerald-300 rounded-lg text-sm font-mono font-bold">
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeStatementUploadModal()" class="px-4 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl">ยกเลิก</button>
+          <button type="submit" id="btn-submit-statement" class="px-4 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl flex items-center gap-1.5 shadow">
+            <i class="fa-solid fa-upload"></i> บันทึก & เผยแพร่ Statement
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: ส่งกลับแก้ไข -->
   <div id="reject-modal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
@@ -1093,9 +1283,15 @@
           </h2>
           <p class="text-xs text-slate-500 mt-0.5">สรุปยอดเบิกจ่ายจริง ยอดอนุมัติรอโอน ยอดรออนุมัติ และงบคงเหลือแยกตามโครงการ แหล่งงบ และฝ่าย</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-upload-statement" onclick="openStatementUploadModal()" class="hidden px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl text-xs font-bold shadow flex items-center gap-1.5 transition-all">
+            <i class="fa-solid fa-file-invoice-dollar"></i> อัปเดตงบ & อัปโหลด Statement
+          </button>
+          <button type="button" id="btn-edit-dept-budget" onclick="openDeptBudgetEditModal()" class="hidden px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow flex items-center gap-1.5 transition-all">
+            <i class="fa-solid fa-table-columns"></i> แก้ไขงบควบคุมรายฝ่าย
+          </button>
           <button type="button" id="btn-edit-budget" onclick="openBudgetEditModal()" class="hidden px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow flex items-center gap-1.5 transition-all">
-            <i class="fa-solid fa-sliders"></i> ตั้งค่าเพดานงบประมาณ
+            <i class="fa-solid fa-sliders"></i> ตั้งค่าเพดานงบโครงการ
           </button>
           <button type="button" onclick="exportVouchersCSV()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
             <i class="fa-solid fa-download"></i> ส่งออกรายงาน CSV
@@ -1104,6 +1300,61 @@
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="budget-kpi-cards"></div>
+
+      <!-- ตารางงบประมาณควบคุมแยกตามฝ่าย (ตรงตามแผนงบประมาณชุมนุม) -->
+      <div id="dept-budget-control-section" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-table-list text-indigo-600"></i> ตารางงบประมาณควบคุมแยกตามฝ่าย (Department Control Budget)
+            </h3>
+            <p id="dept-budget-updated-meta" class="text-xs text-slate-500 mt-0.5">ควบคุมกรอบงบประมาณรายหมวดหมู่แต่ละฝ่าย พร้อมเปรียบเทียบยอดเบิกจ่ายจริงจากระบบ</p>
+          </div>
+          <button type="button" id="btn-edit-dept-budget-inline" onclick="openDeptBudgetEditModal()" class="hidden px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
+            <i class="fa-solid fa-pen-to-square"></i> แก้ไขตัวเลขงบ / งบใหม่
+          </button>
+        </div>
+
+        <div id="dept-budget-summary-strip" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left text-xs border-collapse min-w-[780px]">
+            <thead>
+              <tr class="bg-slate-200/80 text-slate-800 border-b border-slate-300 font-bold">
+                <th class="py-2.5 px-3 border-r border-slate-300 w-28 text-center">ฝ่าย</th>
+                <th class="py-2.5 px-3 border-r border-slate-300">ประเภท</th>
+                <th class="py-2.5 px-3 border-r border-slate-300 text-right w-24">งบ</th>
+                <th class="py-2.5 px-3 border-r border-slate-300 text-right w-24">งบใหม่</th>
+                <th class="py-2.5 px-3 border-r border-slate-300">หมายเหตุ</th>
+                <th class="py-2.5 px-3 border-r border-slate-300 text-right w-28">สุทธิ</th>
+                <th class="py-2.5 px-3 text-right w-40">เบิกใช้ / คงเหลือฝ่าย</th>
+              </tr>
+            </thead>
+            <tbody id="dept-control-tbody" class="divide-y divide-slate-200"></tbody>
+            <tfoot id="dept-control-tfoot"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- รายงาน Statement & คำชี้แจงงบประมาณโดยเหรัญญิก -->
+      <div id="budget-statements-section" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-amber-200/80 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-building-columns text-amber-600"></i> รายงาน Statement & ชี้แจงรายการงบประมาณ (โดยเหรัญญิก)
+              <span id="statements-count-pill" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">0 รายการ</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">บันทึกหลักฐาน Bank Statement พร้อมคำชี้แจงรายการเงินเข้า-ออก และการปรับปรุงงบประมาณเพื่อความโปร่งใส</p>
+          </div>
+          <button type="button" id="btn-upload-statement-inline" onclick="openStatementUploadModal()" class="hidden px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 transition-all">
+            <i class="fa-solid fa-cloud-arrow-up"></i> อัปโหลด Statement ใหม่
+          </button>
+        </div>
+
+        <div id="latest-statement-banner" class="hidden"></div>
+        <div id="budget-statements-list" class="space-y-3"></div>
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6" id="budget-project-cards"></div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -1359,6 +1610,84 @@
     let adminEditMode = false;
     let pendingDeleteVoucherNo = "";
 
+    const DEFAULT_DEPT_BUDGET_CONTROL = {
+      preorderProfit: 0,
+      totalBudget: 134000,
+      updatedAt: "",
+      updatedBy: "",
+      departments: [
+        {
+          name: "พัสดุ",
+          matchKeywords: ["พัสดุ"],
+          items: [
+            { category: "เสื้อ", budget: 13000, newBudget: null, note: "แค่ของน้อง all 3xl" },
+            { category: "ผ้าปิดตา", budget: 4000, newBudget: null, note: "(กรณีขาย) ผ้าปิดตา ราคา 89" },
+            { category: "กระเป๋า", budget: 4000, newBudget: null, note: "(กรณีขาย) กระเป๋า ราคา" },
+            { category: "ซองกระจก", budget: 0, newBudget: null, note: "" },
+            { category: "กางเกงเล", budget: 5000, newBudget: null, note: "ช่วยออกครึ่งนึง" },
+            { category: "วอ", budget: 0, newBudget: null, note: "ยืมวอผ่านชมรม" }
+          ]
+        },
+        {
+          name: "สวัสดิการ",
+          matchKeywords: ["สวัสดิการ"],
+          items: [
+            { category: "ข้าวกล่อง", budget: 50400, newBudget: null, note: "40/คน/มื้อ" },
+            { category: "เบรค", budget: 15000, newBudget: null, note: "เบรค 35" },
+            { category: "น้ำแข็ง", budget: 1080, newBudget: null, note: "6กระสอบ/วัน" },
+            { category: "น้ำเปล่า", budget: 0, newBudget: null, note: "คูลเลอร์" },
+            { category: "อื่นๆ / สำรองสวัสดิการ", budget: 520, newBudget: null, note: "" }
+          ]
+        },
+        {
+          name: "วิชาการ",
+          matchKeywords: ["วิชาการ"],
+          items: [
+            { category: "Design Build fly", budget: 15000, newBudget: null, note: "500/กลุ่ม (มี 8 กลุ่ม) — รวมงบ APD" },
+            { category: "APD", budget: 0, newBudget: null, note: "500/กลุ่ม (มี 4 กลุ่ม)" }
+          ]
+        },
+        {
+          name: "ศิลป์",
+          matchKeywords: ["ศิลป์", "ประชาสัมพันธ์"],
+          items: [
+            { category: "สีถัง", budget: 3000, newBudget: null, note: "" },
+            { category: "อุปกรณ์", budget: 500, newBudget: null, note: "" },
+            { category: "วัสดุศิลป์อื่นๆ", budget: 6500, newBudget: null, note: "" },
+            { category: "โฟม", budget: 0, newBudget: null, note: "" }
+          ]
+        },
+        {
+          name: "สัน",
+          matchKeywords: ["สัน", "นันทนาการ"],
+          items: [
+            { category: "อุปกรณ์สัน", budget: 5000, newBudget: null, note: "" }
+          ]
+        },
+        {
+          name: "ประสานงาน",
+          matchKeywords: ["ประสานงาน", "บริหาร"],
+          items: [
+            { category: "ออแกไนซ์เครื่องเสียง", budget: 0, newBudget: null, note: "" }
+          ]
+        },
+        {
+          name: "อื่นๆ",
+          matchKeywords: ["อื่นๆ", "พี่เลี้ยง"],
+          items: [
+            { category: "ของที่ระลึกวิทยากร", budget: 2000, newBudget: null, note: "" },
+            { category: "ivao", budget: 1000, newBudget: null, note: "" },
+            { category: "ค่าแม่บ้าน/เจ้าหน้าที่", budget: 2000, newBudget: null, note: "" }
+          ]
+        }
+      ]
+    };
+
+    let deptBudgetControl = JSON.parse(JSON.stringify(DEFAULT_DEPT_BUDGET_CONTROL));
+    let deptBudgetEditorDraft = null;
+    let budgetStatements = [];
+    let pendingStatementFile = null;
+
     let currentVoucher = {
       VoucherNo: "",
       Status: "DRAFT",
@@ -1414,6 +1743,13 @@
 
     function getSafeImageSrc(url) {
       return isSafeImageSrc(url) ? url.trim() : "";
+    }
+
+    function isSafeDriveViewUrl(url) {
+      if (!url || typeof url !== "string") return false;
+      const trimmed = url.trim();
+      return /^https:\/\/drive\.google\.com\/file\/d\/[A-Za-z0-9_-]+\/view$/.test(trimmed) ||
+             /^https:\/\/drive\.google\.com\/thumbnail\?id=[A-Za-z0-9_-]+(&sz=w\d+)?$/.test(trimmed);
     }
 
     // แปลงวันที่ให้เป็น YYYY-MM-DD ตามเวลาประเทศไทย (Asia/Bangkok) สม่ำเสมอทุกหน้า (AW-12)
@@ -1993,7 +2329,13 @@
         : "แสดงรายการคำขอเบิกจ่ายทั้งหมด คลิกเพื่อตรวจทาน ลงนามอนุมัติ หรือยืนยันการโอนเงินคืน";
 
       document.getElementById("btn-new-voucher").classList.toggle("hidden", userObj.role === "president");
-      document.getElementById("btn-edit-budget").classList.toggle("hidden", !(userObj.role === "treasurer" || userObj.role === "president" || userObj.role === "admin"));
+      const canEditBudgets = userObj.role === "treasurer" || userObj.role === "president" || userObj.role === "admin";
+      const canUploadStatement = userObj.role === "treasurer" || userObj.role === "admin";
+      document.getElementById("btn-edit-budget").classList.toggle("hidden", !canEditBudgets);
+      document.getElementById("btn-edit-dept-budget").classList.toggle("hidden", !canEditBudgets);
+      document.getElementById("btn-edit-dept-budget-inline").classList.toggle("hidden", !canEditBudgets);
+      document.getElementById("btn-upload-statement").classList.toggle("hidden", !canUploadStatement);
+      document.getElementById("btn-upload-statement-inline").classList.toggle("hidden", !canUploadStatement);
       document.getElementById("tab-admin").classList.toggle("hidden", userObj.role !== "admin");
 
       fetchVouchersFromServer().then(() => {
@@ -2048,6 +2390,9 @@
       adminEditMode = false;
       vouchers = [];
       serverBudgetSummary = null;
+      deptBudgetControl = JSON.parse(JSON.stringify(DEFAULT_DEPT_BUDGET_CONTROL));
+      budgetStatements = [];
+      pendingStatementFile = null;
       qrImageBase64 = "";
       receiptImages = [];
       pendingPaymentSlipBase64 = "";
@@ -2057,6 +2402,10 @@
       document.getElementById("history-table-body").innerHTML = "";
       document.getElementById("admin-audit-tbody").innerHTML = "";
       document.getElementById("admin-quick-links").innerHTML = "";
+      const stmtListEl = document.getElementById("budget-statements-list");
+      if (stmtListEl) stmtListEl.innerHTML = "";
+      const latestBannerEl = document.getElementById("latest-statement-banner");
+      if (latestBannerEl) latestBannerEl.classList.add("hidden");
       document.getElementById("user-email-display").textContent = "ยังไม่ได้เข้าสู่ระบบ";
       document.getElementById("tab-admin").classList.add("hidden");
       createNewVoucher();
@@ -3772,6 +4121,12 @@
         if (result.budgetSummary && typeof result.budgetSummary === "object") {
           serverBudgetSummary = result.budgetSummary;
         }
+        if (result.deptBudgetControl && typeof result.deptBudgetControl === "object") {
+          deptBudgetControl = result.deptBudgetControl;
+        }
+        if (Array.isArray(result.statements)) {
+          budgetStatements = result.statements;
+        }
         if (result.prefs && typeof result.prefs === "object") {
           applySystemPreferences(result.prefs);
         }
@@ -3961,7 +4316,647 @@
         </tr>
       `).join("");
 
+      renderDepartmentControlBudgetTable(stats);
+      renderBudgetStatementsSection();
       updateFormProjectBudgetHint();
+    }
+
+    // =========================================================================
+    // 11B. Department Control Budget Table & Treasurer Statement Workflow
+    // =========================================================================
+    function getEffectiveItemBudget(it) {
+      if (it && it.newBudget !== null && it.newBudget !== "" && it.newBudget !== undefined && !Number.isNaN(Number(it.newBudget))) {
+        return Math.max(0, Number(it.newBudget));
+      }
+      return Math.max(0, Number(it && it.budget) || 0);
+    }
+
+    function computeDeptControlUsageMap(stats, departments) {
+      const byDept = (stats && stats.byDept) || {};
+      const usageMap = {};
+      const assignedVoucherDepts = new Set();
+
+      departments.forEach(d => {
+        usageMap[d.name] = { paid: 0, pendingOrApproved: 0, count: 0 };
+      });
+
+      // จับคู่ชื่อฝ่ายจากใบเบิกเข้ากับฝ่ายในตารางงบควบคุม (ยกเว้น "อื่นๆ" ไว้รับส่วนที่เหลือ)
+      Object.entries(byDept).forEach(([voucherDept, val]) => {
+        const lower = String(voucherDept || "").toLowerCase();
+        const target = departments.find(d =>
+          d.name !== "อื่นๆ" &&
+          (d.matchKeywords || [d.name]).some(kw => kw && lower.includes(String(kw).toLowerCase()))
+        );
+        if (target) {
+          usageMap[target.name].paid += Number(val.paid) || 0;
+          usageMap[target.name].pendingOrApproved += Number(val.pendingOrApproved) || 0;
+          usageMap[target.name].count += Number(val.count) || 0;
+          assignedVoucherDepts.add(voucherDept);
+        }
+      });
+
+      // ส่วนที่ยังไม่ตรงฝ่ายหลักให้รวมเข้า "อื่นๆ" ถ้ามี
+      const otherDept = departments.find(d => d.name === "อื่นๆ");
+      if (otherDept) {
+        Object.entries(byDept).forEach(([voucherDept, val]) => {
+          if (assignedVoucherDepts.has(voucherDept)) return;
+          usageMap[otherDept.name].paid += Number(val.paid) || 0;
+          usageMap[otherDept.name].pendingOrApproved += Number(val.pendingOrApproved) || 0;
+          usageMap[otherDept.name].count += Number(val.count) || 0;
+        });
+      }
+
+      return usageMap;
+    }
+
+    function renderDepartmentControlBudgetTable(stats) {
+      const cfg = (deptBudgetControl && Array.isArray(deptBudgetControl.departments))
+        ? deptBudgetControl
+        : DEFAULT_DEPT_BUDGET_CONTROL;
+      const depts = cfg.departments;
+      const usageMap = computeDeptControlUsageMap(stats, depts);
+
+      let totalAllocatedByDepts = 0;
+      let totalUsedByDepts = 0;
+      depts.forEach(d => {
+        const deptNet = (d.items || []).reduce((sum, it) => sum + getEffectiveItemBudget(it), 0);
+        totalAllocatedByDepts += deptNet;
+        const u = usageMap[d.name] || { paid: 0, pendingOrApproved: 0 };
+        totalUsedByDepts += (u.paid + u.pendingOrApproved);
+      });
+
+      const totalPool = Number(cfg.totalBudget) || 0;
+      const preorderProfit = Number(cfg.preorderProfit) || 0;
+      const unallocatedRemaining = totalPool - totalAllocatedByDepts;
+
+      const metaEl = document.getElementById("dept-budget-updated-meta");
+      if (metaEl) {
+        metaEl.textContent = cfg.updatedAt
+          ? `อัปเดตล่าสุดโดย ${cfg.updatedBy || "เหรัญญิก"} (${formatDateYMD(cfg.updatedAt)}) • เชื่อมโยงยอดเบิกจริงจากใบเบิกในระบบอัตโนมัติ`
+          : "ควบคุมกรอบงบประมาณรายหมวดหมู่แต่ละฝ่าย พร้อมเปรียบเทียบยอดเบิกจ่ายจริงจากระบบ";
+      }
+
+      const stripEl = document.getElementById("dept-budget-summary-strip");
+      if (stripEl) {
+        stripEl.innerHTML = `
+          <div class="rounded-xl p-3.5 bg-slate-50 border border-slate-200">
+            <div class="text-[11px] font-bold text-slate-600">กำไรจากการพรี</div>
+            <div class="text-lg font-bold font-mono text-slate-800 mt-1">${preorderProfit > 0 ? "฿" + formatBaht(preorderProfit) : "-"}</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">รายรับเสริมจากพรีออเดอร์</div>
+          </div>
+          <div class="rounded-xl p-3.5 bg-emerald-100/70 border border-emerald-300">
+            <div class="text-[11px] font-bold text-emerald-900">รวม (งบประมาณควบคุมทั้งหมด)</div>
+            <div class="text-xl font-extrabold font-mono text-emerald-950 mt-1">฿${formatBaht(totalPool)}</div>
+            <div class="text-[10px] text-emerald-800 mt-0.5">กรอบงบประมาณตั้งต้นทั้งหมด</div>
+          </div>
+          <div class="rounded-xl p-3.5 bg-sky-50 border border-sky-200">
+            <div class="text-[11px] font-bold text-sky-900">จัดสรรเข้าฝ่ายแล้ว (รวมสุทธิ)</div>
+            <div class="text-lg font-bold font-mono text-sky-800 mt-1">฿${formatBaht(totalAllocatedByDepts)}</div>
+            <div class="text-[10px] text-sky-700 mt-0.5">เบิก/จองจริงแล้ว ฿${formatBaht(totalUsedByDepts)}</div>
+          </div>
+          <div class="rounded-xl p-3.5 ${unallocatedRemaining < 0 ? "bg-rose-100 border-rose-300" : "bg-amber-100/80 border-amber-300"} border">
+            <div class="text-[11px] font-bold ${unallocatedRemaining < 0 ? "text-rose-900" : "text-amber-900"}">เหลือ (ยังไม่จัดสรรเข้าฝ่าย)</div>
+            <div class="text-xl font-extrabold font-mono ${unallocatedRemaining < 0 ? "text-rose-700" : "text-rose-600"} mt-1">฿${formatBaht(unallocatedRemaining)}</div>
+            <div class="text-[10px] ${unallocatedRemaining < 0 ? "text-rose-800" : "text-amber-900"} mt-0.5">${unallocatedRemaining < 0 ? "จัดสรรเกินกรอบงบรวม!" : "งบสำรองส่วนกลาง"}</div>
+          </div>
+        `;
+      }
+
+      const tbody = document.getElementById("dept-control-tbody");
+      const tfoot = document.getElementById("dept-control-tfoot");
+      if (!tbody || !tfoot) return;
+
+      let rowsHtml = "";
+      depts.forEach((dept, dIdx) => {
+        const items = (dept.items && dept.items.length > 0)
+          ? dept.items
+          : [{ category: "-", budget: 0, newBudget: null, note: "" }];
+        const deptNet = items.reduce((sum, it) => sum + getEffectiveItemBudget(it), 0);
+        const u = usageMap[dept.name] || { paid: 0, pendingOrApproved: 0, count: 0 };
+        const usedTotal = u.paid + u.pendingOrApproved;
+        const deptRem = deptNet - usedTotal;
+        const pct = deptNet > 0 ? Math.min(100, Math.round((usedTotal / deptNet) * 100)) : (usedTotal > 0 ? 100 : 0);
+        const barColor = deptRem < 0 ? "bg-rose-500" : (pct >= 80 ? "bg-amber-500" : "bg-emerald-500");
+        const rowBg = dIdx % 2 === 0 ? "bg-white" : "bg-slate-50/50";
+
+        items.forEach((it, idx) => {
+          const isFirst = idx === 0;
+          const isLast = idx === items.length - 1;
+          const borderBottom = isLast ? "border-b-2 border-slate-300" : "border-b border-slate-100";
+          const bVal = Number(it.budget) || 0;
+          const hasNew = it.newBudget !== null && it.newBudget !== "" && it.newBudget !== undefined && !Number.isNaN(Number(it.newBudget));
+          const nVal = hasNew ? Number(it.newBudget) : null;
+
+          rowsHtml += `<tr class="${rowBg} ${borderBottom} hover:bg-indigo-50/30 transition-colors">`;
+          if (isFirst) {
+            rowsHtml += `
+              <td rowspan="${items.length}" class="py-2.5 px-3 border-r border-slate-300 font-bold text-slate-900 text-center align-middle bg-slate-50/80">
+                <div>${escapeHtml(dept.name)}</div>
+                ${u.count > 0 ? `<div class="text-[10px] font-normal text-slate-500 mt-0.5">${u.count} ใบเบิก</div>` : ""}
+              </td>
+            `;
+          }
+
+          rowsHtml += `
+            <td class="py-2 px-3 border-r border-slate-200 text-slate-800">${escapeHtml(it.category || "-")}</td>
+            <td class="py-2 px-3 border-r border-slate-200 text-right font-mono ${hasNew ? "text-slate-400 line-through" : "text-slate-800 font-medium"}">${bVal > 0 ? formatBaht(bVal).replace(/\.00$/, "") : ""}</td>
+            <td class="py-2 px-3 border-r border-slate-200 text-right font-mono font-bold text-indigo-700">${hasNew ? formatBaht(nVal).replace(/\.00$/, "") : ""}</td>
+            <td class="py-2 px-3 border-r border-slate-200 text-slate-600 text-[11px]">${escapeHtml(it.note || "")}</td>
+          `;
+
+          if (isFirst) {
+            rowsHtml += `
+              <td rowspan="${items.length}" class="py-2.5 px-3 border-r border-slate-300 text-right font-mono font-extrabold text-slate-900 align-middle bg-slate-50/50">
+                ${formatBaht(deptNet).replace(/\.00$/, "")}
+              </td>
+              <td rowspan="${items.length}" class="py-2.5 px-3 text-right align-middle">
+                <div class="text-[11px] font-mono font-bold ${deptRem < 0 ? "text-rose-600" : "text-emerald-700"}">
+                  เหลือ ฿${formatBaht(deptRem).replace(/\.00$/, "")}
+                </div>
+                <div class="text-[10px] font-mono text-slate-500">ใช้/จอง ฿${formatBaht(usedTotal).replace(/\.00$/, "")}</div>
+                <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1">
+                  <div class="${barColor} h-full" style="width:${pct}%"></div>
+                </div>
+              </td>
+            `;
+          }
+          rowsHtml += `</tr>`;
+        });
+      });
+
+      tbody.innerHTML = rowsHtml;
+      tfoot.innerHTML = `
+        <tr class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
+          <td colspan="5" class="py-2.5 px-3 text-right border-r border-slate-300">รวมงบจัดสรรเข้าฝ่ายทั้งหมด (สุทธิ)</td>
+          <td class="py-2.5 px-3 text-right font-mono text-sm text-indigo-900 border-r border-slate-300">฿${formatBaht(totalAllocatedByDepts).replace(/\.00$/, "")}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-[11px] text-slate-700">ใช้/จองรวม ฿${formatBaht(totalUsedByDepts).replace(/\.00$/, "")}</td>
+        </tr>
+      `;
+    }
+
+    function openDeptBudgetEditModal() {
+      if (!(currentUser?.role === "treasurer" || currentUser?.role === "president" || currentUser?.role === "admin")) return;
+      deptBudgetEditorDraft = JSON.parse(JSON.stringify(
+        (deptBudgetControl && Array.isArray(deptBudgetControl.departments)) ? deptBudgetControl : DEFAULT_DEPT_BUDGET_CONTROL
+      ));
+      document.getElementById("edit-dept-preorder-profit").value = deptBudgetEditorDraft.preorderProfit || 0;
+      document.getElementById("edit-dept-total-budget").value = deptBudgetEditorDraft.totalBudget || 0;
+      renderDeptBudgetEditorRows();
+      document.getElementById("dept-budget-edit-modal").classList.remove("hidden");
+    }
+
+    function closeDeptBudgetEditModal() {
+      document.getElementById("dept-budget-edit-modal").classList.add("hidden");
+    }
+
+    function resetDeptBudgetEditorToDefault() {
+      deptBudgetEditorDraft = JSON.parse(JSON.stringify(DEFAULT_DEPT_BUDGET_CONTROL));
+      document.getElementById("edit-dept-preorder-profit").value = deptBudgetEditorDraft.preorderProfit;
+      document.getElementById("edit-dept-total-budget").value = deptBudgetEditorDraft.totalBudget;
+      renderDeptBudgetEditorRows();
+      showToast("โหลดตารางงบควบคุมมาตรฐาน (฿134,000) แล้ว — กดบันทึกเพื่อยืนยัน", "info");
+    }
+
+    function renderDeptBudgetEditorRows() {
+      const container = document.getElementById("dept-budget-editor-list");
+      if (!container || !deptBudgetEditorDraft) return;
+      container.innerHTML = "";
+
+      deptBudgetEditorDraft.departments.forEach((dept, dIdx) => {
+        const deptNet = (dept.items || []).reduce((sum, it) => sum + getEffectiveItemBudget(it), 0);
+        const card = document.createElement("div");
+        card.className = "rounded-xl border border-slate-200 overflow-hidden bg-white";
+
+        const headerHtml = `
+          <div class="px-3.5 py-2.5 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-xs text-slate-900">ฝ่าย: ${escapeHtml(dept.name)}</span>
+              <span id="editor-dept-net-${dIdx}" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-indigo-100 text-indigo-800">สุทธิ ฿${formatBaht(deptNet)}</span>
+            </div>
+            <button type="button" onclick="addDeptBudgetEditorItem(${dIdx})" class="px-2.5 py-1 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 rounded-lg text-[11px] font-bold">
+              <i class="fa-solid fa-plus mr-1"></i> เพิ่มรายการย่อย
+            </button>
+          </div>
+        `;
+
+        let rowsHtml = `<div class="p-3 space-y-2">`;
+        (dept.items || []).forEach((it, iIdx) => {
+          rowsHtml += `
+            <div class="grid grid-cols-12 gap-2 items-center">
+              <input type="text" value="${escapeHtml(it.category || "")}" placeholder="ชื่อประเภท/รายการ" oninput="updateDeptEditorField(${dIdx}, ${iIdx}, 'category', this.value)" class="col-span-12 sm:col-span-4 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-1 focus:ring-emerald-500 outline-none">
+              <input type="number" min="0" step="1" value="${it.budget ?? 0}" placeholder="งบ" oninput="updateDeptEditorField(${dIdx}, ${iIdx}, 'budget', this.value)" class="col-span-4 sm:col-span-2 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-right focus:ring-1 focus:ring-emerald-500 outline-none">
+              <input type="number" min="0" step="1" value="${it.newBudget !== null && it.newBudget !== undefined ? it.newBudget : ""}" placeholder="งบใหม่" oninput="updateDeptEditorField(${dIdx}, ${iIdx}, 'newBudget', this.value)" class="col-span-4 sm:col-span-2 px-2.5 py-1.5 bg-indigo-50/50 border border-indigo-200 rounded-lg text-xs font-mono text-right focus:ring-1 focus:ring-indigo-500 outline-none">
+              <input type="text" value="${escapeHtml(it.note || "")}" placeholder="หมายเหตุ" oninput="updateDeptEditorField(${dIdx}, ${iIdx}, 'note', this.value)" class="col-span-3 sm:col-span-3 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-1 focus:ring-emerald-500 outline-none">
+              <button type="button" onclick="removeDeptBudgetEditorItem(${dIdx}, ${iIdx})" title="ลบรายการนี้" class="col-span-1 py-1.5 text-slate-400 hover:text-rose-600 text-xs flex items-center justify-center">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          `;
+        });
+        rowsHtml += `</div>`;
+
+        card.innerHTML = headerHtml + rowsHtml;
+        container.appendChild(card);
+      });
+
+      recalcDeptBudgetEditorSummary();
+    }
+
+    function updateDeptEditorField(dIdx, iIdx, field, val) {
+      if (!deptBudgetEditorDraft || !deptBudgetEditorDraft.departments[dIdx]) return;
+      const item = deptBudgetEditorDraft.departments[dIdx].items[iIdx];
+      if (!item) return;
+      if (field === "budget") {
+        item.budget = Math.max(0, parseFloat(val) || 0);
+      } else if (field === "newBudget") {
+        item.newBudget = String(val).trim() === "" ? null : Math.max(0, parseFloat(val) || 0);
+      } else {
+        item[field] = val;
+      }
+      const deptNet = deptBudgetEditorDraft.departments[dIdx].items.reduce((s, x) => s + getEffectiveItemBudget(x), 0);
+      const badge = document.getElementById(`editor-dept-net-${dIdx}`);
+      if (badge) badge.textContent = `สุทธิ ฿${formatBaht(deptNet)}`;
+      recalcDeptBudgetEditorSummary();
+    }
+
+    function addDeptBudgetEditorItem(dIdx) {
+      if (!deptBudgetEditorDraft || !deptBudgetEditorDraft.departments[dIdx]) return;
+      deptBudgetEditorDraft.departments[dIdx].items.push({ category: "", budget: 0, newBudget: null, note: "" });
+      renderDeptBudgetEditorRows();
+    }
+
+    function removeDeptBudgetEditorItem(dIdx, iIdx) {
+      if (!deptBudgetEditorDraft || !deptBudgetEditorDraft.departments[dIdx]) return;
+      deptBudgetEditorDraft.departments[dIdx].items.splice(iIdx, 1);
+      renderDeptBudgetEditorRows();
+    }
+
+    function recalcDeptBudgetEditorSummary() {
+      if (!deptBudgetEditorDraft) return;
+      const totalPool = Math.max(0, parseFloat(document.getElementById("edit-dept-total-budget")?.value) || 0);
+      const preorder = Math.max(0, parseFloat(document.getElementById("edit-dept-preorder-profit")?.value) || 0);
+      deptBudgetEditorDraft.totalBudget = totalPool;
+      deptBudgetEditorDraft.preorderProfit = preorder;
+
+      const allocated = deptBudgetEditorDraft.departments.reduce((sum, d) => {
+        return sum + (d.items || []).reduce((s, it) => s + getEffectiveItemBudget(it), 0);
+      }, 0);
+      const rem = totalPool - allocated;
+
+      const sumEl = document.getElementById("edit-dept-allocated-sum");
+      const remEl = document.getElementById("edit-dept-unallocated-rem");
+      if (sumEl) sumEl.textContent = `฿${formatBaht(allocated)}`;
+      if (remEl) {
+        remEl.textContent = `฿${formatBaht(rem)}`;
+        remEl.className = `text-sm font-bold font-mono mt-0.5 ${rem < 0 ? "text-rose-700" : "text-rose-600"}`;
+      }
+    }
+
+    async function saveDeptBudgetControlForm() {
+      if (!deptBudgetEditorDraft) return;
+      recalcDeptBudgetEditorSummary();
+      const btn = document.getElementById("btn-save-dept-budget");
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึก...`;
+
+      try {
+        const idToken = await getFirebaseIdToken();
+        const res = await fetch(CONFIG.WEB_APP_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "save_dept_budget",
+            idToken,
+            presidentToken: currentUser?.presidentToken || "",
+            deptBudgetControl: deptBudgetEditorDraft
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "บันทึกไม่สำเร็จ");
+
+        deptBudgetControl = data.deptBudgetControl;
+        closeDeptBudgetEditModal();
+        renderBudgetDashboard();
+        showToast("บันทึกงบประมาณควบคุมรายฝ่ายเรียบร้อยแล้ว", "success");
+      } catch (err) {
+        showToast("บันทึกไม่สำเร็จ: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> บันทึกงบควบคุมรายฝ่าย`;
+      }
+    }
+
+    function renderBudgetStatementsSection() {
+      const countEl = document.getElementById("statements-count-pill");
+      const latestBanner = document.getElementById("latest-statement-banner");
+      const listEl = document.getElementById("budget-statements-list");
+      if (!listEl) return;
+
+      const list = Array.isArray(budgetStatements) ? budgetStatements : [];
+      if (countEl) countEl.textContent = `${list.length} รายการ`;
+
+      if (list.length === 0) {
+        if (latestBanner) latestBanner.classList.add("hidden");
+        listEl.innerHTML = `
+          <div class="p-6 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-center text-xs text-slate-500">
+            <i class="fa-solid fa-file-invoice-dollar text-2xl text-slate-300 mb-2 block"></i>
+            ยังไม่มีรายการ Statement ที่อัปโหลด — เหรัญญิกสามารถกดปุ่ม <strong>"อัปโหลด Statement ใหม่"</strong> เพื่อแนบหลักฐานและชี้แจงรายการงบประมาณได้
+          </div>
+        `;
+        return;
+      }
+
+      const latest = list[0];
+      const latestViewUrl = isSafeDriveViewUrl(latest.FileViewUrl || latest.FileUrl) ? (latest.FileViewUrl || latest.FileUrl) : "";
+      if (latestBanner) {
+        latestBanner.className = "p-4 rounded-xl bg-gradient-to-r from-amber-50 to-emerald-50 border border-amber-200 flex flex-wrap items-center justify-between gap-3";
+        latestBanner.innerHTML = `
+          <div class="space-y-0.5">
+            <div class="text-[11px] font-bold text-amber-800 uppercase tracking-wide flex items-center gap-1.5">
+              <i class="fa-solid fa-circle-check text-emerald-600"></i> ยอดบัญชีล่าสุดตาม Statement (${escapeHtml(formatDateYMD(latest.Date))})
+            </div>
+            <div class="text-lg font-extrabold font-mono text-slate-900">
+              ${latest.ReportedBalance !== "" && latest.ReportedBalance !== null && latest.ReportedBalance !== undefined ? "฿" + formatBaht(latest.ReportedBalance) : "ดูรายละเอียดในเอกสารแนบ"}
+            </div>
+            <div class="text-xs text-slate-600">${escapeHtml(latest.Title)} • ชี้แจงโดย <strong>${escapeHtml(latest.UploadedBy || "เหรัญญิก")}</strong></div>
+          </div>
+          ${latestViewUrl ? `
+            <a href="${escapeHtml(latestViewUrl)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 bg-slate-900 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm">
+              <i class="fa-solid fa-up-right-from-square"></i> เปิดดู Statement ล่าสุด
+            </a>
+          ` : ""}
+        `;
+        latestBanner.classList.remove("hidden");
+      }
+
+      const canManage = currentUser?.role === "treasurer" || currentUser?.role === "admin";
+      listEl.innerHTML = list.map(stmt => {
+        const safeThumb = stmt.FileType === "image" ? getSafeImageSrc(stmt.FileUrl) : "";
+        const safeView = isSafeDriveViewUrl(stmt.FileViewUrl || stmt.FileUrl) ? (stmt.FileViewUrl || stmt.FileUrl) : "";
+        const hasBal = stmt.ReportedBalance !== "" && stmt.ReportedBalance !== null && stmt.ReportedBalance !== undefined;
+        const deltaNum = parseFloat(stmt.BudgetDelta) || 0;
+        const deltaBadge = deltaNum !== 0
+          ? `<span class="px-2 py-0.5 rounded-md font-mono font-bold text-[11px] ${deltaNum > 0 ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">${deltaNum > 0 ? "+" : ""}฿${formatBaht(deltaNum)}</span>`
+          : "";
+
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white transition-all flex flex-col sm:flex-row gap-4">
+            <div class="shrink-0">
+              ${safeThumb ? `
+                <a href="${escapeHtml(safeView || safeThumb)}" target="_blank" rel="noopener noreferrer" class="block w-24 h-24 rounded-xl overflow-hidden border border-slate-200 bg-white shadow-sm hover:ring-2 hover:ring-amber-400 transition-all">
+                  <img src="${escapeHtml(safeThumb)}" alt="${escapeHtml(stmt.FileName || "Statement")}" class="w-full h-full object-cover">
+                </a>
+              ` : `
+                <a href="${escapeHtml(safeView || "#")}" target="_blank" rel="noopener noreferrer" class="w-24 h-24 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 flex flex-col items-center justify-center gap-1 shadow-sm transition-all">
+                  <i class="fa-solid fa-file-pdf text-2xl"></i>
+                  <span class="text-[10px] font-bold">เปิด PDF</span>
+                </a>
+              `}
+            </div>
+            <div class="flex-1 min-w-0 space-y-2">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">${escapeHtml(stmt.Category || "ชี้แจงงบประมาณ")}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 text-slate-700">${escapeHtml(stmt.RelatedScope || "ภาพรวมทั้งหมด")}</span>
+                    <span class="text-[11px] font-mono text-slate-500">${escapeHtml(formatDateYMD(stmt.Date))}</span>
+                  </div>
+                  <h4 class="text-sm font-bold text-slate-900">${escapeHtml(stmt.Title)}</h4>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  ${hasBal ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-mono text-xs font-bold">ยอดบัญชี ฿${formatBaht(stmt.ReportedBalance)}</span>` : ""}
+                  ${deltaBadge}
+                </div>
+              </div>
+              <div class="text-xs text-slate-700 whitespace-pre-line bg-white p-3 rounded-lg border border-slate-200/80 leading-relaxed">${escapeHtml(stmt.Notes)}</div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                <span>อัปโหลดโดย <strong>${escapeHtml(stmt.UploadedBy || "เหรัญญิก")}</strong> • ไฟล์: <span class="font-mono">${escapeHtml(stmt.FileName || "statement")}</span></span>
+                <div class="flex items-center gap-2">
+                  ${safeView ? `<a href="${escapeHtml(safeView)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold"><i class="fa-solid fa-eye mr-1"></i>ดูไฟล์ฉบับเต็ม</a>` : ""}
+                  ${canManage ? `<button type="button" onclick="deleteBudgetStatementItem('${escapeHtml(stmt.StatementId)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold"><i class="fa-solid fa-trash-can mr-1"></i>ลบ</button>` : ""}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openStatementUploadModal() {
+      if (!(currentUser?.role === "treasurer" || currentUser?.role === "admin")) return;
+      clearSelectedStatementFile();
+      document.getElementById("stmt-title").value = "";
+      document.getElementById("stmt-date").value = getTodayBangkokYMD();
+      document.getElementById("stmt-category").selectedIndex = 0;
+      document.getElementById("stmt-scope").selectedIndex = 0;
+      document.getElementById("stmt-balance").value = "";
+      document.getElementById("stmt-delta").value = "";
+      document.getElementById("stmt-notes").value = "";
+      document.getElementById("stmt-sync-budget-checkbox").checked = false;
+      document.getElementById("stmt-sync-budget-fields").classList.add("hidden");
+      document.getElementById("stmt-new-total-budget").value = deptBudgetControl?.totalBudget ?? 134000;
+      document.getElementById("stmt-new-preorder-profit").value = deptBudgetControl?.preorderProfit ?? 0;
+      document.getElementById("statement-upload-modal").classList.remove("hidden");
+    }
+
+    function closeStatementUploadModal() {
+      document.getElementById("statement-upload-modal").classList.add("hidden");
+    }
+
+    function toggleStmtBudgetSyncFields() {
+      const checked = document.getElementById("stmt-sync-budget-checkbox").checked;
+      document.getElementById("stmt-sync-budget-fields").classList.toggle("hidden", !checked);
+    }
+
+    function clearSelectedStatementFile() {
+      pendingStatementFile = null;
+      const input = document.getElementById("statement-file-input");
+      if (input) input.value = "";
+      document.getElementById("statement-file-preview").classList.add("hidden");
+      document.getElementById("btn-ai-parse-statement").classList.add("hidden");
+      document.getElementById("statement-ai-loading").classList.add("hidden");
+      document.getElementById("statement-file-label").textContent = "คลิกเพื่อเลือกไฟล์สเตทเมนต์ (รูปภาพหรือ PDF)";
+    }
+
+    async function handleStatementFileSelected(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+      const allowedImg = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+
+      try {
+        let dataUrl = "";
+        if (isPdf) {
+          if (file.size > 5 * 1024 * 1024) {
+            throw new Error("ขนาดไฟล์ PDF เกิน 5MB กรุณาย่อขนาดไฟล์ก่อนอัปโหลด");
+          }
+          dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = e => resolve(e.target.result);
+            reader.onerror = () => reject(new Error("ไม่สามารถอ่านไฟล์ PDF ได้"));
+            reader.readAsDataURL(file);
+          });
+        } else if (allowedImg.includes(file.type)) {
+          dataUrl = await compressImageToDataUrl(file, 1600, 0.85);
+        } else {
+          throw new Error("รองรับเฉพาะไฟล์รูปภาพ JPEG, PNG, WebP หรือ PDF เท่านั้น");
+        }
+
+        pendingStatementFile = {
+          name: file.name,
+          dataUrl: dataUrl,
+          fileType: isPdf ? "pdf" : "image",
+          sizeKb: Math.round(file.size / 1024)
+        };
+
+        document.getElementById("statement-file-name").textContent = file.name;
+        document.getElementById("statement-file-meta").textContent = `${isPdf ? "เอกสาร PDF" : "รูปภาพ"} • ~${pendingStatementFile.sizeKb} KB`;
+        const thumb = document.getElementById("statement-img-thumb");
+        const pdfBadge = document.getElementById("statement-pdf-badge");
+        if (isPdf) {
+          thumb.classList.add("hidden");
+          pdfBadge.classList.remove("hidden");
+        } else {
+          thumb.src = dataUrl;
+          thumb.classList.remove("hidden");
+          pdfBadge.classList.add("hidden");
+        }
+        document.getElementById("statement-file-preview").classList.remove("hidden");
+        document.getElementById("btn-ai-parse-statement").classList.remove("hidden");
+        document.getElementById("statement-file-label").textContent = "คลิกเพื่อเปลี่ยนไฟล์สเตทเมนต์";
+      } catch (err) {
+        showToast(err.message, "error");
+        clearSelectedStatementFile();
+      }
+    }
+
+    async function handleAiParseStatement() {
+      if (!pendingStatementFile || !pendingStatementFile.dataUrl) {
+        showToast("กรุณาเลือกไฟล์สเตทเมนต์ก่อน", "warning");
+        return;
+      }
+      const loadingEl = document.getElementById("statement-ai-loading");
+      const btn = document.getElementById("btn-ai-parse-statement");
+      loadingEl.classList.remove("hidden");
+      btn.disabled = true;
+
+      try {
+        const idToken = await getFirebaseIdToken();
+        const res = await fetch(CONFIG.WEB_APP_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "parse_statement",
+            idToken,
+            fileDataUrl: pendingStatementFile.dataUrl
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "ไม่สามารถอ่านไฟล์สเตทเมนต์ได้");
+
+        const p = data.parsed || {};
+        if (p.title && !document.getElementById("stmt-title").value.trim()) {
+          document.getElementById("stmt-title").value = String(p.title).trim();
+        }
+        if (p.statementDate && /^\d{4}-\d{2}-\d{2}$/.test(String(p.statementDate).trim())) {
+          document.getElementById("stmt-date").value = String(p.statementDate).trim();
+        }
+        if (p.reportedBalance !== null && p.reportedBalance !== undefined && !Number.isNaN(Number(p.reportedBalance))) {
+          document.getElementById("stmt-balance").value = Number(p.reportedBalance);
+        }
+        const summaryParts = [];
+        if (p.totalIn > 0) summaryParts.push(`• เงินเข้าสุทธิในรอบนี้: ฿${formatBaht(p.totalIn)}`);
+        if (p.totalOut > 0) summaryParts.push(`• เงินออกสุทธิในรอบนี้: ฿${formatBaht(p.totalOut)}`);
+        if (p.summaryNotes) summaryParts.push(String(p.summaryNotes).trim());
+        if (summaryParts.length > 0) {
+          document.getElementById("stmt-notes").value = summaryParts.join("\n");
+        }
+        showToast("AI สรุปรายการจาก Statement เรียบร้อยแล้ว กรุณาตรวจสอบความถูกต้องก่อนบันทึก", "success");
+      } catch (err) {
+        showToast("AI วิเคราะห์ Statement ไม่สำเร็จ: " + err.message, "error");
+      } finally {
+        loadingEl.classList.add("hidden");
+        btn.disabled = false;
+      }
+    }
+
+    async function submitStatementUploadForm(event) {
+      event.preventDefault();
+      if (!pendingStatementFile || !pendingStatementFile.dataUrl) {
+        showToast("กรุณาแนบไฟล์สเตทเมนต์ (รูปภาพหรือ PDF) ก่อนบันทึก", "warning");
+        return;
+      }
+
+      const btn = document.getElementById("btn-submit-statement");
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> กำลังอัปโหลด Statement...`;
+
+      try {
+        const idToken = await getFirebaseIdToken();
+        const syncControlBudget = document.getElementById("stmt-sync-budget-checkbox").checked;
+        const res = await fetch(CONFIG.WEB_APP_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "upload_statement",
+            idToken,
+            statement: {
+              Title: document.getElementById("stmt-title").value.trim(),
+              Date: document.getElementById("stmt-date").value,
+              Category: document.getElementById("stmt-category").value,
+              RelatedScope: document.getElementById("stmt-scope").value,
+              ReportedBalance: document.getElementById("stmt-balance").value,
+              BudgetDelta: document.getElementById("stmt-delta").value,
+              Notes: document.getElementById("stmt-notes").value.trim(),
+              FileName: pendingStatementFile.name,
+              FileDataUrl: pendingStatementFile.dataUrl,
+              syncControlBudget: syncControlBudget,
+              newTotalBudget: syncControlBudget ? document.getElementById("stmt-new-total-budget").value : "",
+              newPreorderProfit: syncControlBudget ? document.getElementById("stmt-new-preorder-profit").value : ""
+            }
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "อัปโหลดไม่สำเร็จ");
+
+        if (data.deptBudgetControl) deptBudgetControl = data.deptBudgetControl;
+        closeStatementUploadModal();
+        await fetchVouchersFromServer();
+        showToast("อัปโหลด Statement และชี้แจงงบประมาณเรียบร้อยแล้ว", "success");
+      } catch (err) {
+        showToast("อัปโหลด Statement ไม่สำเร็จ: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-upload"></i> บันทึก & เผยแพร่ Statement`;
+      }
+    }
+
+    async function deleteBudgetStatementItem(statementId) {
+      if (!(currentUser?.role === "treasurer" || currentUser?.role === "admin")) return;
+      const found = budgetStatements.find(s => s.StatementId === statementId);
+      const title = (found && found.Title) || statementId;
+      const ok = await askConfirmGuard(
+        "ยืนยันการลบรายการ Statement",
+        `<p>คุณต้องการลบรายการ <strong>${escapeHtml(title)}</strong> ออกจากหน้าแดชบอร์ดใช่หรือไม่?</p>
+         <p class="text-slate-500">ระบบจะบันทึกประวัติการลบไว้ใน Audit Log</p>`,
+        { cancelText: "ยกเลิก", confirmText: "ยืนยันลบรายการ" }
+      );
+      if (!ok) return;
+
+      try {
+        const idToken = await getFirebaseIdToken();
+        const res = await fetch(CONFIG.WEB_APP_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "delete_statement", idToken, statementId })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "ลบไม่สำเร็จ");
+        await fetchVouchersFromServer();
+        showToast("ลบรายการ Statement เรียบร้อยแล้ว", "success");
+      } catch (err) {
+        showToast("ลบไม่สำเร็จ: " + err.message, "error");
+      }
     }
 
     function openBudgetEditModal() {
