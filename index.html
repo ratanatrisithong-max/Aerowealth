@@ -759,7 +759,15 @@
             <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
               <i class="fa-solid fa-plane-departure text-emerald-600"></i> 1. ข้อมูลโครงการและแหล่งงบประมาณ
             </h2>
-            <span id="status-tag" class="px-2.5 py-1 rounded-md text-xs font-bold bg-slate-100 text-slate-700">ร่างเอกสาร (Draft)</span>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="draft-autosave-badge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <i class="fa-solid fa-floppy-disk"></i> <span id="draft-autosave-text">บันทึกแบบร่างแล้ว</span>
+              </span>
+              <button type="button" id="btn-clear-draft" onclick="confirmClearFormDraft()" class="hidden px-2.5 py-1 rounded-md text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-all">
+                <i class="fa-solid fa-eraser mr-1"></i>ล้างแบบร่าง
+              </button>
+              <span id="status-tag" class="px-2.5 py-1 rounded-md text-xs font-bold bg-slate-100 text-slate-700">ร่างเอกสาร (Draft)</span>
+            </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
@@ -1609,6 +1617,10 @@
     let confirmGuardResolver = null;
     let adminEditMode = false;
     let pendingDeleteVoucherNo = "";
+    let isRestoringDraft = false;
+    let draftSaveTimer = null;
+    const DRAFT_STORAGE_PREFIX = "aerowealth_draft_v1:";
+    const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
 
     const DEFAULT_DEPT_BUDGET_CONTROL = {
       preorderProfit: 0,
@@ -1962,6 +1974,320 @@
       ["aeroclub_vouchers", "aeroclub_vouchers_v2", "aeroclub_vouchers_v3", "aeroclub_vouchers_v4", "aeroclub_budget_config_v1", "aeroclub_system_prefs_v1"].forEach(k => {
         try { localStorage.removeItem(k); } catch {}
       });
+    }
+
+    // =========================================================================
+    // 3B. ระบบบันทึกแบบร่างอัตโนมัติ (Draft Auto-Save) — คงข้อมูลเมื่อรีเฟรช และล้างทันทีเมื่อส่งแล้วหรือออกจากระบบ
+    // =========================================================================
+    function getDraftStorageKey() {
+      const email = (currentUser?.email || "").toLowerCase().trim();
+      return email ? (DRAFT_STORAGE_PREFIX + email) : "";
+    }
+
+    function updateDraftBadgeUI(savedAtIso) {
+      const badge = document.getElementById("draft-autosave-badge");
+      const textEl = document.getElementById("draft-autosave-text");
+      const clearBtn = document.getElementById("btn-clear-draft");
+      if (!badge || !clearBtn) return;
+
+      const show = Boolean(savedAtIso && currentUser && currentVoucher.IsNew && currentVoucher.Status === "DRAFT");
+      badge.classList.toggle("hidden", !show);
+      clearBtn.classList.toggle("hidden", !show);
+      if (show && textEl) {
+        try {
+          const t = new Date(savedAtIso).toLocaleTimeString("th-TH", {
+            timeZone: "Asia/Bangkok",
+            hour: "2-digit",
+            minute: "2-digit"
+          });
+          textEl.textContent = `บันทึกแบบร่างอัตโนมัติ ${t} น.`;
+        } catch {
+          textEl.textContent = "บันทึกแบบร่างอัตโนมัติแล้ว";
+        }
+      }
+    }
+
+    function collectCurrentFormDraftState() {
+      const items = [];
+      document.querySelectorAll("#expense-items-body tr").forEach(tr => {
+        const desc = tr.querySelector(".item-desc")?.value || "";
+        const qty = tr.querySelector(".item-qty")?.value || "1";
+        const price = tr.querySelector(".item-price")?.value || "";
+        items.push({ desc, qty, price });
+      });
+
+      const deptSelect = document.getElementById("student-dept")?.value || "";
+      const deptOther = document.getElementById("student-dept-other")?.value || "";
+      const requesterName = document.getElementById("requester-name")?.value || "";
+      const studentId = document.getElementById("student-id")?.value || "";
+      const phone = document.getElementById("student-phone")?.value || "";
+      const bankInfo = document.getElementById("bank-note")?.value || "";
+      const hasTypedItem = items.some(it => String(it.desc).trim() !== "" || (parseFloat(it.price) || 0) > 0);
+      const hasMeaningfulData = Boolean(
+        studentId.trim() ||
+        phone.trim() ||
+        bankInfo.trim() ||
+        deptOther.trim() ||
+        hasTypedItem ||
+        qrImageBase64 ||
+        receiptImages.length > 0 ||
+        signatures.requester?.dataUrl ||
+        (requesterName.trim() && requesterName.trim() !== (currentUser?.name || "").trim())
+      );
+
+      return {
+        hasMeaningfulData,
+        draft: {
+          version: 1,
+          savedAt: new Date().toISOString(),
+          voucherDate: document.getElementById("voucher-date")?.value || getTodayBangkokYMD(),
+          projectName: document.getElementById("project-name")?.value || CONFIG.PROJECTS[0],
+          budgetSource: document.getElementById("budget-source")?.value || CONFIG.BUDGET_SOURCES[0],
+          requesterName,
+          studentId,
+          deptSelect,
+          deptOther,
+          phone,
+          bankInfo,
+          items,
+          qrImageBase64: qrImageBase64 || "",
+          receiptImages: receiptImages.map(r => ({
+            name: r.name,
+            url: r.url,
+            headerStatus: r.headerStatus || ""
+          })),
+          requesterSignature: signatures.requester?.dataUrl ? { ...signatures.requester } : null,
+          receiptsOmittedForQuota: false
+        }
+      };
+    }
+
+    function saveFormDraftNow() {
+      if (isRestoringDraft || !currentUser || !currentVoucher.IsNew || currentVoucher.Status !== "DRAFT") return;
+      if (currentUser.role === "president") return;
+      const key = getDraftStorageKey();
+      if (!key) return;
+
+      const { hasMeaningfulData, draft } = collectCurrentFormDraftState();
+      if (!hasMeaningfulData) {
+        clearFormDraft();
+        return;
+      }
+
+      // บันทึกแบบ 3 ระดับกัน QuotaExceededError หากแนบรูปขนาดใหญ่หลายรูป
+      try {
+        localStorage.setItem(key, JSON.stringify(draft));
+        updateDraftBadgeUI(draft.savedAt);
+        return;
+      } catch {}
+
+      try {
+        const lighter = { ...draft, receiptImages: [], receiptsOmittedForQuota: draft.receiptImages.length > 0 };
+        localStorage.setItem(key, JSON.stringify(lighter));
+        updateDraftBadgeUI(draft.savedAt);
+        return;
+      } catch {}
+
+      try {
+        const textOnly = {
+          ...draft,
+          qrImageBase64: "",
+          receiptImages: [],
+          requesterSignature: null,
+          receiptsOmittedForQuota: Boolean(draft.receiptImages.length > 0 || draft.qrImageBase64)
+        };
+        localStorage.setItem(key, JSON.stringify(textOnly));
+        updateDraftBadgeUI(draft.savedAt);
+      } catch {}
+    }
+
+    function scheduleSaveFormDraft() {
+      if (isRestoringDraft || !currentUser || !currentVoucher.IsNew || currentVoucher.Status !== "DRAFT") return;
+      if (draftSaveTimer) clearTimeout(draftSaveTimer);
+      draftSaveTimer = setTimeout(() => {
+        draftSaveTimer = null;
+        saveFormDraftNow();
+      }, 350);
+    }
+
+    function clearFormDraft() {
+      if (draftSaveTimer) {
+        clearTimeout(draftSaveTimer);
+        draftSaveTimer = null;
+      }
+      const key = getDraftStorageKey();
+      if (key) {
+        try { localStorage.removeItem(key); } catch {}
+      }
+      updateDraftBadgeUI(null);
+    }
+
+    function clearAllFormDrafts() {
+      if (draftSaveTimer) {
+        clearTimeout(draftSaveTimer);
+        draftSaveTimer = null;
+      }
+      try {
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith(DRAFT_STORAGE_PREFIX)) keysToRemove.push(k);
+        }
+        keysToRemove.forEach(k => localStorage.removeItem(k));
+      } catch {}
+      updateDraftBadgeUI(null);
+    }
+
+    function loadSavedFormDraft() {
+      const key = getDraftStorageKey();
+      if (!key) return null;
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.version !== 1 || !parsed.savedAt) return null;
+        const ageMs = Date.now() - new Date(parsed.savedAt).getTime();
+        if (Number.isNaN(ageMs) || ageMs > DRAFT_TTL_MS) {
+          localStorage.removeItem(key);
+          return null;
+        }
+        return parsed;
+      } catch {
+        return null;
+      }
+    }
+
+    function restoreFormDraftIfAny(showNotify = true) {
+      if (!currentUser || currentUser.role === "president") return false;
+      const draft = loadSavedFormDraft();
+      if (!draft) return false;
+
+      isRestoringDraft = true;
+      try {
+        adminEditMode = false;
+        currentVoucher = {
+          VoucherNo: generateDraftVoucherNo(),
+          Status: "DRAFT",
+          RequesterEmail: currentUser.email || "",
+          RejectReason: "",
+          RejectedBy: "",
+          PaidAt: "",
+          PaidBy: "",
+          PaymentNote: "",
+          PaymentSlipUrl: "",
+          AuditTrail: [],
+          IsNew: true
+        };
+        pendingPaymentSlipBase64 = "";
+
+        document.getElementById("voucher-no").value = currentVoucher.VoucherNo;
+        document.getElementById("voucher-date").value = formatDateYMD(draft.voucherDate) || getTodayBangkokYMD();
+
+        const projEl = document.getElementById("project-name");
+        if (draft.projectName && Array.from(projEl.options).some(o => o.value === draft.projectName)) {
+          projEl.value = draft.projectName;
+        }
+        const srcEl = document.getElementById("budget-source");
+        if (draft.budgetSource && Array.from(srcEl.options).some(o => o.value === draft.budgetSource)) {
+          srcEl.value = draft.budgetSource;
+        }
+
+        document.getElementById("requester-name").value = draft.requesterName || currentUser.name || "";
+        const sidEl = document.getElementById("student-id");
+        sidEl.value = String(draft.studentId || "").replace(/\D/g, "").slice(0, 10);
+        document.getElementById("student-year").value = CONFIG.FIXED_YEAR;
+
+        if (draft.deptSelect === "__OTHER__") {
+          setSelectedDepartment(draft.deptOther || "");
+          document.getElementById("student-dept").value = "__OTHER__";
+          document.getElementById("student-dept-other").value = draft.deptOther || "";
+          document.getElementById("student-dept-other").classList.remove("hidden");
+        } else {
+          setSelectedDepartment(draft.deptSelect || CONFIG.DEPARTMENTS[0]);
+        }
+
+        const phoneEl = document.getElementById("student-phone");
+        phoneEl.value = normalizePhone(draft.phone || "");
+        document.getElementById("bank-note").value = draft.bankInfo || "";
+        document.getElementById("reject-alert-box").classList.add("hidden");
+
+        resetValidationFeedback();
+        if (sidEl.value) validateStudentId(sidEl);
+        if (phoneEl.value) validatePhone(phoneEl);
+
+        document.getElementById("expense-items-body").innerHTML = "";
+        if (Array.isArray(draft.items) && draft.items.length > 0) {
+          draft.items.forEach(it => addExpenseRow(it.desc || "", it.qty || 1, it.price ?? ""));
+        } else {
+          addExpenseRow();
+        }
+
+        qrImageBase64 = getSafeImageSrc(draft.qrImageBase64);
+        updateQrPreviewUI();
+
+        receiptImages = Array.isArray(draft.receiptImages)
+          ? draft.receiptImages.filter(r => isSafeImageSrc(r?.url))
+          : [];
+        renderReceiptThumbs();
+
+        ["requester", "treasurer", "president"].forEach(k => {
+          const c = document.getElementById(`canvas-${k}`);
+          c.getContext("2d").clearRect(0, 0, c.width, c.height);
+          signatures[k] = { dataUrl: "", name: "", time: "" };
+        });
+
+        const reqSig = draft.requesterSignature;
+        const safeReqSig = reqSig && getSafeImageSrc(reqSig.dataUrl);
+        if (safeReqSig) {
+          signatures.requester = {
+            dataUrl: safeReqSig,
+            name: reqSig.name || document.getElementById("requester-name").value.trim() || "-",
+            time: reqSig.time || ""
+          };
+          const canvas = document.getElementById("canvas-requester");
+          const img = new Image();
+          img.onload = () => canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          img.src = safeReqSig;
+          document.getElementById("sig-name-requester").textContent = signatures.requester.name;
+          document.getElementById("sig-time-requester").textContent = signatures.requester.time || "ลงนามแล้ว";
+        } else {
+          document.getElementById("sig-name-requester").textContent = document.getElementById("requester-name").value.trim() || "-";
+          document.getElementById("sig-time-requester").textContent = "ยังไม่ลงนาม";
+        }
+        document.getElementById("sig-name-treasurer").textContent = "รอการตรวจทาน";
+        document.getElementById("sig-time-treasurer").textContent = "-";
+        document.getElementById("sig-name-president").textContent = "รอการอนุมัติ";
+        document.getElementById("sig-time-president").textContent = "-";
+
+        updateDepartmentHeaderBanner();
+        applyWorkflowPermissions();
+        calculateTotals();
+        updateDraftBadgeUI(draft.savedAt);
+        switchTab("form");
+
+        if (showNotify) {
+          if (draft.receiptsOmittedForQuota) {
+            showToast("กู้คืนข้อมูลแบบร่างล่าสุดแล้ว (กรุณาแนบรูปใบเสร็จ/QR ใหม่อีกครั้งเนื่องจากไฟล์รูปมีขนาดใหญ่)", "warning");
+          } else {
+            showToast("กู้คืนข้อมูลแบบร่างล่าสุดที่คีย์ค้างไว้เรียบร้อยแล้ว", "info");
+          }
+        }
+        return true;
+      } finally {
+        isRestoringDraft = false;
+      }
+    }
+
+    async function confirmClearFormDraft() {
+      const ok = await askConfirmGuard(
+        "ยืนยันล้างข้อมูลแบบร่างที่คีย์ค้างไว้",
+        `<p>ต้องการล้างข้อมูลที่พิมพ์ค้างไว้ทั้งหมดเพื่อเริ่มกรอกใบเบิกใหม่ใช่หรือไม่?</p>`,
+        { cancelText: "เก็บไว้ก่อน", confirmText: "ล้างแบบร่างและเริ่มใหม่" }
+      );
+      if (!ok) return;
+      clearFormDraft();
+      createNewVoucher({ forceReset: true });
+      showToast("ล้างแบบร่างเรียบร้อยแล้ว", "info");
     }
 
     function compressImageToDataUrl(file, maxDim = 900, quality = 0.72) {
@@ -2344,6 +2670,16 @@
       document.getElementById("btn-upload-statement-inline").classList.toggle("hidden", !canUploadStatement);
       document.getElementById("tab-admin").classList.toggle("hidden", userObj.role !== "admin");
 
+      // สำหรับนิสิต/ประธานโหมดขอเบิก: กู้คืนแบบร่างทันที (ก่อนรอ Server โหลดเสร็จ เพื่อไม่ให้ล้างข้อมูลหากผู้ใช้เริ่มพิมพ์)
+      const isStudentLike = userObj.role !== "admin" && userObj.role !== "treasurer" && userObj.role !== "president";
+      let restoredOnLogin = false;
+      if (isStudentLike) {
+        restoredOnLogin = restoreFormDraftIfAny(true);
+        if (!restoredOnLogin) {
+          createNewVoucher({ forceReset: true });
+        }
+      }
+
       fetchVouchersFromServer().then(() => {
         renderBudgetDashboard();
         if (userObj.role === "admin") {
@@ -2378,7 +2714,14 @@
             applyWorkflowPermissions();
           }
         } else {
-          createNewVoucher();
+          // ไม่ล้างฟอร์มซ้ำหากมีแบบร่างหรือผู้ใช้เริ่มพิมพ์ข้อมูลแล้ว (แก้ Audit Bug #6)
+          if (!restoredOnLogin && !collectCurrentFormDraftState().hasMeaningfulData) {
+            createNewVoucher({ forceReset: true });
+          } else if (currentVoucher.IsNew) {
+            currentVoucher.VoucherNo = generateDraftVoucherNo();
+            document.getElementById("voucher-no").value = currentVoucher.VoucherNo;
+            updateFormProjectBudgetHint();
+          }
         }
       });
     }
@@ -2404,6 +2747,7 @@
       receiptImages = [];
       pendingPaymentSlipBase64 = "";
       parsedBillItems = [];
+      clearAllFormDrafts();
       clearLegacyLocalStorage();
 
       document.getElementById("history-table-body").innerHTML = "";
@@ -3888,6 +4232,13 @@
       // ใบเบิกใหม่: ส่งเลขชั่วคราวที่ไม่ซ้ำใคร เซิร์ฟเวอร์จะออกเลข AERO-xxxx-xxx จริงให้เอง
       // (กันกรณีนิสิตเห็นเฉพาะใบเบิกของตัวเอง แล้วเดาเลขซ้ำกับใบเบิกของคนอื่น)
       const isNewDraft = Boolean(currentVoucher.IsNew);
+      // หากเป็นใบเบิกที่ถูกส่งกลับแก้ไขแล้วส่งใหม่ ให้ล้างลายเซ็นเหรัญญิก/ประธานเดิมออกเพื่อตรวจใหม่ (Audit Bug #2)
+      const sigsToSend = JSON.parse(JSON.stringify(signatures));
+      if (!isNewDraft && currentVoucher.Status === "REJECTED" && nextStatus === "PENDING_TREASURER") {
+        sigsToSend.treasurer = { dataUrl: "", name: "", time: "" };
+        sigsToSend.president = { dataUrl: "", name: "", time: "" };
+      }
+
       const payload = {
         VoucherNo: isNewDraft
           ? `NEW-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
@@ -3911,7 +4262,7 @@
           headerStatus: r.headerStatus || ""
         }))),
         ItemsJson: JSON.stringify(items),
-        SignaturesJson: JSON.stringify(signatures)
+        SignaturesJson: JSON.stringify(sigsToSend)
       };
 
       const btn = document.getElementById("btn-submit-action");
@@ -3923,6 +4274,8 @@
 
       try {
         const saved = await saveVoucherData(payload);
+        // ล้างแบบร่างอัตโนมัติทันทีเมื่อส่งใบเบิกใหม่สำเร็จแล้ว!
+        if (isNewDraft) clearFormDraft();
         currentVoucher.VoucherNo = saved.VoucherNo;
         currentVoucher.Status = saved.Status;
         currentVoucher.RequesterEmail = saved.RequesterEmail;
@@ -4096,7 +4449,13 @@
       const result = await res.json();
       if (!result.ok) {
         updateSyncIndicator("error");
-        throw new Error(result.error || "เซิร์ฟเวอร์ปฏิเสธการบันทึกข้อมูล");
+        const errMsg = result.error || "เซิร์ฟเวอร์ปฏิเสธการบันทึกข้อมูล";
+        // หาก Session โหมดเซ็นอนุมัติของประธานหมดอายุ (2 ชม.) ให้เด้งหน้าต่างยืนยันรหัสใหม่ทันที (Audit Bug #3)
+        if (errMsg.includes("Session โหมดเซ็นอนุมัติหมดอายุ") && currentUser?.isPresidentAccount) {
+          showToast("Session โหมดอนุมัติหมดอายุแล้ว กรุณายืนยันรหัสผ่านประธานใหม่อีกครั้ง", "warning");
+          openPresidentModeSwitcher();
+        }
+        throw new Error(errMsg);
       }
 
       updateSyncIndicator("connected");
@@ -5315,6 +5674,7 @@
     // 12. เอกสาร A4 และตารางรายการเบิกทั้งหมด
     // =========================================================================
     function syncPreview() {
+      scheduleSaveFormDraft();
       document.getElementById("doc-voucher-no").textContent = document.getElementById("voucher-no").value || "-";
       document.getElementById("doc-date").textContent = formatDateYMD(document.getElementById("voucher-date").value) || "-";
       document.getElementById("doc-status").textContent = (STATUS_META[currentVoucher.Status] || STATUS_META.DRAFT).shortLabel;
@@ -5639,69 +5999,87 @@
 
       calculateTotals();
       updateDepartmentHeaderBanner();
+      updateDraftBadgeUI(null);
       applyWorkflowPermissions();
       switchTab("form");
     }
 
-    function createNewVoucher() {
+    function createNewVoucher(options = {}) {
       if (currentUser?.role === "president") {
         showToast("ในโหมดเซ็นอนุมัติไม่สามารถสร้างใบเบิกได้ กรุณากด 'สลับเป็นโหมดทำธุรกรรม' ที่แถบบน", "warning");
         return;
       }
 
-      adminEditMode = false;
-      currentVoucher = {
-        VoucherNo: generateDraftVoucherNo(),
-        Status: "DRAFT",
-        RequesterEmail: currentUser?.email || "",
-        RejectReason: "",
-        RejectedBy: "",
-        PaidAt: "",
-        PaidBy: "",
-        PaymentNote: "",
-        PaymentSlipUrl: "",
-        AuditTrail: [],
-        IsNew: true
-      };
-      pendingPaymentSlipBase64 = "";
+      // หากกำลังดูเอกสารเก่าแล้วกด "สร้างใบเบิกใหม่" ให้กู้คืนแบบร่างที่คีย์ค้างไว้กลับมาให้ก่อน (ยกเว้นสั่ง forceReset)
+      if (!options.forceReset && currentUser && !currentVoucher.IsNew && loadSavedFormDraft()) {
+        restoreFormDraftIfAny(true);
+        return;
+      }
+      // หากอยู่หน้าแบบร่างที่มีข้อมูลคีย์ค้างอยู่แล้วกด "+ สร้างใบเบิกใหม่" ให้ยืนยันก่อนล้าง
+      if (!options.forceReset && currentUser && currentVoucher.IsNew && collectCurrentFormDraftState().hasMeaningfulData) {
+        confirmClearFormDraft();
+        return;
+      }
 
-      document.getElementById("voucher-no").value = currentVoucher.VoucherNo;
-      document.getElementById("voucher-date").value = getTodayBangkokYMD();
-      document.getElementById("project-name").value = CONFIG.PROJECTS[0];
-      document.getElementById("budget-source").selectedIndex = 0;
-      document.getElementById("requester-name").value = currentUser?.name || "";
-      document.getElementById("student-id").value = "";
-      document.getElementById("student-year").value = CONFIG.FIXED_YEAR;
-      setSelectedDepartment(CONFIG.DEPARTMENTS[0]);
-      document.getElementById("student-phone").value = "";
-      document.getElementById("bank-note").value = "";
-      document.getElementById("reject-alert-box").classList.add("hidden");
-      resetValidationFeedback();
+      isRestoringDraft = true;
+      try {
+        adminEditMode = false;
+        currentVoucher = {
+          VoucherNo: generateDraftVoucherNo(),
+          Status: "DRAFT",
+          RequesterEmail: currentUser?.email || "",
+          RejectReason: "",
+          RejectedBy: "",
+          PaidAt: "",
+          PaidBy: "",
+          PaymentNote: "",
+          PaymentSlipUrl: "",
+          AuditTrail: [],
+          IsNew: true
+        };
+        pendingPaymentSlipBase64 = "";
 
-      qrImageBase64 = "";
-      updateQrPreviewUI();
-      receiptImages = [];
-      renderReceiptThumbs();
+        document.getElementById("voucher-no").value = currentVoucher.VoucherNo;
+        document.getElementById("voucher-date").value = getTodayBangkokYMD();
+        document.getElementById("project-name").value = CONFIG.PROJECTS[0];
+        document.getElementById("budget-source").selectedIndex = 0;
+        document.getElementById("requester-name").value = currentUser?.name || "";
+        document.getElementById("student-id").value = "";
+        document.getElementById("student-year").value = CONFIG.FIXED_YEAR;
+        setSelectedDepartment(CONFIG.DEPARTMENTS[0]);
+        document.getElementById("student-phone").value = "";
+        document.getElementById("bank-note").value = "";
+        document.getElementById("reject-alert-box").classList.add("hidden");
+        resetValidationFeedback();
 
-      document.getElementById("expense-items-body").innerHTML = "";
+        qrImageBase64 = "";
+        updateQrPreviewUI();
+        receiptImages = [];
+        renderReceiptThumbs();
 
-      ["requester", "treasurer", "president"].forEach(key => {
-        const canvas = document.getElementById(`canvas-${key}`);
-        canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
-        signatures[key] = { dataUrl: "", name: "", time: "" };
-      });
-      document.getElementById("sig-name-requester").textContent = currentUser?.name || "-";
-      document.getElementById("sig-time-requester").textContent = "ยังไม่ลงนาม";
-      document.getElementById("sig-name-treasurer").textContent = "รอการตรวจทาน";
-      document.getElementById("sig-time-treasurer").textContent = "-";
-      document.getElementById("sig-name-president").textContent = "รอการอนุมัติ";
-      document.getElementById("sig-time-president").textContent = "-";
+        document.getElementById("expense-items-body").innerHTML = "";
 
-      updateDepartmentHeaderBanner();
-      applyWorkflowPermissions();
-      addExpenseRow();
-      calculateTotals();
-      switchTab("form");
+        ["requester", "treasurer", "president"].forEach(key => {
+          const canvas = document.getElementById(`canvas-${key}`);
+          canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+          signatures[key] = { dataUrl: "", name: "", time: "" };
+        });
+        document.getElementById("sig-name-requester").textContent = currentUser?.name || "-";
+        document.getElementById("sig-time-requester").textContent = "ยังไม่ลงนาม";
+        document.getElementById("sig-name-treasurer").textContent = "รอการตรวจทาน";
+        document.getElementById("sig-time-treasurer").textContent = "-";
+        document.getElementById("sig-name-president").textContent = "รอการอนุมัติ";
+        document.getElementById("sig-time-president").textContent = "-";
+
+        updateDepartmentHeaderBanner();
+        updateDraftBadgeUI(null);
+        applyWorkflowPermissions();
+        addExpenseRow();
+        calculateTotals();
+        switchTab("form");
+      } finally {
+        isRestoringDraft = false;
+      }
     }
 
     function switchTab(tab) {
@@ -5741,8 +6119,14 @@
       }
 
       ["requester", "treasurer", "president"].forEach(initSignaturePad);
-      createNewVoucher();
+      createNewVoucher({ forceReset: true });
       initGoogleIdentityServices();
+
+      // บันทึกแบบร่างทันทีก่อนรีเฟรช/สลับแท็บ (กันข้อมูลหายแม้เพิ่งพิมพ์เสร็จไม่ถึง 0.35 วินาที)
+      window.addEventListener("beforeunload", saveFormDraftNow);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") saveFormDraftNow();
+      });
 
       firebase.auth().onAuthStateChanged(async (user) => {
         if (user && user.email) {
