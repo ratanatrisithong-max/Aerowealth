@@ -610,6 +610,11 @@
           </div>
         </div>
 
+        <div id="auth-deeplink-hint" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-xs text-indigo-900 flex items-center gap-2">
+          <i class="fa-solid fa-link text-indigo-600"></i>
+          <span>กำลังเปิดใบเบิก <strong id="auth-deeplink-vno" class="font-mono">-</strong> โดยตรงทันทีหลังเข้าสู่ระบบ</span>
+        </div>
+
         <div id="gis-button-wrapper" class="flex flex-col items-center gap-2">
           <div id="gis-button-container" class="w-full flex justify-center min-h-[44px]"></div>
           <button type="button" id="btn-google-login" onclick="loginWithGoogleKU()" class="w-full py-2.5 px-4 bg-slate-50 hover:bg-slate-100 text-slate-600 font-semibold rounded-xl border border-slate-200 text-xs flex items-center justify-center gap-2 transition-all">
@@ -765,6 +770,9 @@
               </span>
               <button type="button" id="btn-clear-draft" onclick="confirmClearFormDraft()" class="hidden px-2.5 py-1 rounded-md text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-all">
                 <i class="fa-solid fa-eraser mr-1"></i>ล้างแบบร่าง
+              </button>
+              <button type="button" id="btn-copy-voucher-link" onclick="copyCurrentVoucherLink()" class="hidden px-2.5 py-1 rounded-md text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-all">
+                <i class="fa-solid fa-link mr-1"></i>คัดลอกลิงก์ใบเบิก
               </button>
               <span id="status-tag" class="px-2.5 py-1 rounded-md text-xs font-bold bg-slate-100 text-slate-700">ร่างเอกสาร (Draft)</span>
             </div>
@@ -1620,6 +1628,7 @@
     let pendingDeleteVoucherNo = "";
     let isRestoringDraft = false;
     let draftSaveTimer = null;
+    let pendingDeepLinkVoucherNo = "";
     const DRAFT_STORAGE_PREFIX = "aerowealth_draft_v1:";
     const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -2291,6 +2300,91 @@
       showToast("ล้างแบบร่างเรียบร้อยแล้ว", "info");
     }
 
+    // =========================================================================
+    // 3C. ระบบ Deep Link เปิดตรงถึงใบเบิก (?voucher=AERO-2569-xxx)
+    // =========================================================================
+    function parseDeepLinkVoucherNoFromUrl() {
+      try {
+        const raw = new URLSearchParams(window.location.search).get("voucher");
+        if (!raw) return "";
+        const cleaned = String(raw).trim().toUpperCase();
+        return /^AERO-\d{4}-\d{3,}$/.test(cleaned) ? cleaned : "";
+      } catch {
+        return "";
+      }
+    }
+
+    function updateVoucherUrlParam(voucherNo) {
+      try {
+        const url = new URL(window.location.href);
+        const cleaned = String(voucherNo || "").trim().toUpperCase();
+        if (cleaned && /^AERO-\d{4}-\d{3,}$/.test(cleaned)) {
+          url.searchParams.set("voucher", cleaned);
+        } else {
+          url.searchParams.delete("voucher");
+        }
+        window.history.replaceState(null, "", url.toString());
+      } catch {}
+    }
+
+    function buildVoucherShareUrl(voucherNo) {
+      try {
+        const url = new URL(window.location.href);
+        url.search = "";
+        url.hash = "";
+        url.searchParams.set("voucher", String(voucherNo || "").trim().toUpperCase());
+        return url.toString();
+      } catch {
+        return `${window.location.origin}${window.location.pathname}?voucher=${encodeURIComponent(voucherNo || "")}`;
+      }
+    }
+
+    async function copyCurrentVoucherLink() {
+      if (currentVoucher.IsNew || !currentVoucher.VoucherNo) return;
+      const shareUrl = buildVoucherShareUrl(currentVoucher.VoucherNo);
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast(`คัดลอกลิงก์เปิดใบเบิก ${currentVoucher.VoucherNo} แล้ว`, "success");
+      } catch {
+        showToast("ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาคัดลอก URL จากแถบด้านบน", "warning");
+      }
+    }
+
+    function updateCopyVoucherLinkButtonUI() {
+      const btn = document.getElementById("btn-copy-voucher-link");
+      if (!btn) return;
+      const show = Boolean(!currentVoucher.IsNew && currentVoucher.VoucherNo && /^AERO-\d{4}-\d{3,}$/.test(currentVoucher.VoucherNo));
+      btn.classList.toggle("hidden", !show);
+    }
+
+    function tryOpenPendingDeepLinkVoucher(userObj) {
+      if (!pendingDeepLinkVoucherNo) return false;
+      const targetNo = pendingDeepLinkVoucherNo;
+      const target = vouchers.find(v => String(v.VoucherNo || "").trim().toUpperCase() === targetNo);
+
+      if (target) {
+        pendingDeepLinkVoucherNo = "";
+        if (userObj?.role === "admin") {
+          populateAdminPreferencesForm();
+          loadAdminDashboardInfo();
+        }
+        loadVoucherIntoForm(target.VoucherNo);
+        showToast(`เปิดใบเบิก ${target.VoucherNo} จากลิงก์โดยตรงแล้ว`, "success");
+        return true;
+      }
+
+      if (userObj?.isPresidentAccount && userObj.role !== "president") {
+        // คงค่า pendingDeepLinkVoucherNo ไว้ เผื่อประธานกดสลับเป็นโหมดเซ็นอนุมัติทันที
+        showToast(`ไม่พบใบเบิก ${targetNo} ในโหมดทำธุรกรรม — หากต้องการเซ็นอนุมัติ กรุณากด "สลับเป็นโหมดเซ็นอนุมัติ"`, "info");
+        return false;
+      }
+
+      pendingDeepLinkVoucherNo = "";
+      updateVoucherUrlParam("");
+      showToast(`ไม่พบใบเบิก ${targetNo} หรือบัญชีนี้ไม่มีสิทธิ์เข้าถึงเอกสารนี้`, "warning");
+      return false;
+    }
+
     function compressImageToDataUrl(file, maxDim = 900, quality = 0.72) {
       return new Promise((resolve, reject) => {
         if (!file.type || !/^image\/(jpeg|jpg|png|webp)$/.test(file.type)) {
@@ -2675,7 +2769,7 @@
       const isStudentLike = userObj.role !== "admin" && userObj.role !== "treasurer" && userObj.role !== "president";
       let restoredOnLogin = false;
       if (isStudentLike) {
-        restoredOnLogin = restoreFormDraftIfAny(true);
+        restoredOnLogin = restoreFormDraftIfAny(!pendingDeepLinkVoucherNo);
         if (!restoredOnLogin) {
           createNewVoucher({ forceReset: true });
         }
@@ -2683,6 +2777,10 @@
 
       fetchVouchersFromServer().then(() => {
         renderBudgetDashboard();
+        // หากเข้ามาผ่าน Deep Link (?voucher=AERO-2569-xxx) ให้เปิดใบเบิกนั้นทันที
+        if (tryOpenPendingDeepLinkVoucher(userObj)) {
+          return;
+        }
         if (userObj.role === "admin") {
           populateAdminPreferencesForm();
           loadAdminDashboardInfo();
@@ -2748,6 +2846,9 @@
       receiptImages = [];
       pendingPaymentSlipBase64 = "";
       parsedBillItems = [];
+      pendingDeepLinkVoucherNo = "";
+      updateVoucherUrlParam("");
+      updateCopyVoucherLinkButtonUI();
       clearAllFormDrafts();
       clearLegacyLocalStorage();
 
@@ -6106,6 +6207,8 @@
       calculateTotals();
       updateDepartmentHeaderBanner();
       updateDraftBadgeUI(null);
+      updateVoucherUrlParam(v.VoucherNo);
+      updateCopyVoucherLinkButtonUI();
       applyWorkflowPermissions();
       switchTab("form");
     }
@@ -6179,6 +6282,8 @@
 
         updateDepartmentHeaderBanner();
         updateDraftBadgeUI(null);
+        if (!pendingDeepLinkVoucherNo) updateVoucherUrlParam("");
+        updateCopyVoucherLinkButtonUI();
         applyWorkflowPermissions();
         addExpenseRow();
         calculateTotals();
@@ -6219,6 +6324,15 @@
     // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
       clearLegacyLocalStorage();
+
+      // ตรวจจับ Deep Link (?voucher=AERO-2569-xxx) ตั้งแต่เปิดหน้าเว็บ
+      pendingDeepLinkVoucherNo = parseDeepLinkVoucherNoFromUrl();
+      if (pendingDeepLinkVoucherNo) {
+        const dlHint = document.getElementById("auth-deeplink-hint");
+        const dlVno = document.getElementById("auth-deeplink-vno");
+        if (dlVno) dlVno.textContent = pendingDeepLinkVoucherNo;
+        if (dlHint) dlHint.classList.remove("hidden");
+      }
 
       if (detectInAppBrowser()) {
         document.getElementById("inapp-browser-warning").classList.remove("hidden");
