@@ -1683,6 +1683,7 @@
       ]
     };
 
+    let serverNextVoucherNo = "";
     let deptBudgetControl = JSON.parse(JSON.stringify(DEFAULT_DEPT_BUDGET_CONTROL));
     let deptBudgetEditorDraft = null;
     let budgetStatements = [];
@@ -2002,7 +2003,12 @@
     }
 
     function generateDraftVoucherNo() {
+      if (serverNextVoucherNo) return serverNextVoucherNo;
       const year = getCurrentBuddhistYear();
+      if (currentUser && currentUser.role === "student") {
+        // นิสิตเห็นเฉพาะใบเบิกของตัวเอง จึงยังเดาเลขถัดไปไม่ได้ — เซิร์ฟเวอร์จะออกเลขจริงตอนกดส่ง
+        return `AERO-${year}-(ออกเลขเมื่อกดส่ง)`;
+      }
       const prefix = `AERO-${year}-`;
       let maxNum = 0;
       vouchers.forEach(v => {
@@ -2391,6 +2397,7 @@
       vouchers = [];
       serverBudgetSummary = null;
       deptBudgetControl = JSON.parse(JSON.stringify(DEFAULT_DEPT_BUDGET_CONTROL));
+      serverNextVoucherNo = "";
       budgetStatements = [];
       pendingStatementFile = null;
       qrImageBase64 = "";
@@ -3878,8 +3885,14 @@
         }
       }
 
+      // ใบเบิกใหม่: ส่งเลขชั่วคราวที่ไม่ซ้ำใคร เซิร์ฟเวอร์จะออกเลข AERO-xxxx-xxx จริงให้เอง
+      // (กันกรณีนิสิตเห็นเฉพาะใบเบิกของตัวเอง แล้วเดาเลขซ้ำกับใบเบิกของคนอื่น)
+      const isNewDraft = Boolean(currentVoucher.IsNew);
       const payload = {
-        VoucherNo: voucherNo,
+        VoucherNo: isNewDraft
+          ? `NEW-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+          : voucherNo,
+        IsNewDraft: isNewDraft,
         Status: nextStatus,
         Date: voucherDate,
         ProjectName: projectName,
@@ -4123,6 +4136,14 @@
         }
         if (result.deptBudgetControl && typeof result.deptBudgetControl === "object") {
           deptBudgetControl = result.deptBudgetControl;
+        }
+        if (typeof result.nextVoucherNo === "string" && /^AERO-\d{4}-\d{3,}$/.test(result.nextVoucherNo)) {
+          serverNextVoucherNo = result.nextVoucherNo;
+        }
+        if (currentVoucher.IsNew) {
+          currentVoucher.VoucherNo = generateDraftVoucherNo();
+          const vnoEl = document.getElementById("voucher-no");
+          if (vnoEl) vnoEl.value = currentVoucher.VoucherNo;
         }
         if (Array.isArray(result.statements)) {
           budgetStatements = result.statements;
