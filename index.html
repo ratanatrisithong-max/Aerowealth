@@ -72,10 +72,121 @@
         size: A4 portrait;
         margin: 10mm;
       }
+      body.batch-printing #print-area,
+      body.batch-printing #print-area * {
+        visibility: hidden !important;
+        display: none !important;
+      }
+      body.batch-printing #batch-print-area,
+      body.batch-printing #batch-print-area * {
+        visibility: visible !important;
+      }
+      body.batch-printing #batch-print-area {
+        display: block !important;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 0 !important;
+        background: white !important;
+      }
+      body:not(.batch-printing) #batch-print-area {
+        display: none !important;
+      }
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
+
+  <!-- พื้นที่พิมพ์รวมปิดเล่ม (ซ่อนบนหน้าจอ แสดงเฉพาะตอนสั่งพิมพ์ปิดเล่ม) -->
+  <div id="batch-print-area" class="hidden"></div>
+
+  <!-- MODAL: พิมพ์รวมปิดเล่มเอกสารส่งภาควิชาฯ (Batch Print & Cover Sheet) -->
+  <div id="batch-print-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[62] flex items-center justify-center p-3 sm:p-5 no-print">
+    <div class="bg-white rounded-2xl max-w-5xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[94vh] flex flex-col">
+      <div class="aerospace-header px-5 py-4 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-book-open text-emerald-300 text-lg"></i>
+          <div>
+            <h3 class="font-bold text-base leading-tight">พิมพ์รวมปิดเล่มเอกสารเบิกจ่าย (Batch Print & Cover Sheet)</h3>
+            <p class="text-[11px] text-slate-300">สร้างใบปะหน้าสรุปยอดรวมและพิมพ์ใบเบิกทุกใบต่อกันเป็นไฟล์ PDF เล่มเดียวสำหรับยื่นส่งภาควิชาฯ</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeBatchPrintModal()" class="text-white/80 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- แถบตัวกรองปิดเล่ม -->
+      <div class="p-4 bg-slate-50 border-b border-slate-200 space-y-3 shrink-0">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">โครงการ</label>
+            <select id="batch-filter-project" onchange="renderBatchPrintPreview()" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="ALL">ทุกโครงการ</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">แหล่งงบประมาณ</label>
+            <select id="batch-filter-source" onchange="renderBatchPrintPreview()" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="ALL">ทุกแหล่งงบประมาณ</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">สถานะใบเบิกที่รวมเล่ม</label>
+            <select id="batch-filter-status" onchange="renderBatchPrintPreview()" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="PAID">จ่ายเงินเรียบร้อยแล้ว (PAID) — แนะนำปิดเล่ม</option>
+              <option value="APPROVED_OR_PAID">อนุมัติแล้ว + จ่ายแล้ว (APPROVED &amp; PAID)</option>
+              <option value="ACTIVE">ทุกสถานะที่ใช้งาน (ไม่รวมยกเลิก/ส่งกลับ)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">การเรียงลำดับ</label>
+            <select id="batch-filter-sort" onchange="renderBatchPrintPreview()" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="VOUCHER_ASC">เลขที่ใบเบิก น้อย → มาก</option>
+              <option value="DATE_ASC">วันที่ขอเบิก เก่า → ใหม่</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div class="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-700">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" id="batch-opt-cover" checked onchange="renderBatchPrintPreview()" class="w-3.5 h-3.5 rounded text-emerald-600">
+              <span>ใบปะหน้าสรุปยอด</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" id="batch-opt-vouchers" checked onchange="renderBatchPrintPreview()" class="w-3.5 h-3.5 rounded text-emerald-600">
+              <span>ใบเบิกแต่ละใบ (1 ใบ/หน้า)</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" id="batch-opt-receipts" checked onchange="renderBatchPrintPreview()" class="w-3.5 h-3.5 rounded text-emerald-600">
+              <span>แนบใบเสร็จ &amp; สลิปโอนคืน</span>
+            </label>
+          </div>
+          <div id="batch-summary-pill" class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-bold font-mono">
+            พบ 0 ใบเบิก • ฿0.00
+          </div>
+        </div>
+      </div>
+
+      <!-- พรีวิวเอกสาร A4 ปิดเล่ม -->
+      <div class="p-4 sm:p-6 overflow-y-auto flex-1 bg-slate-200/70">
+        <div id="batch-print-preview-wrap" class="max-w-[210mm] mx-auto bg-white shadow-lg border border-slate-300 p-6 sm:p-8 rounded-lg"></div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <span class="text-[11px] text-slate-500"><i class="fa-solid fa-circle-info mr-1 text-sky-600"></i>เมื่อหน้าต่างพิมพ์เปิดขึ้น ให้เลือกปลายทางเป็น <strong>"บันทึกเป็น PDF (Save as PDF)"</strong> ขนาดกระดาษ A4</span>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeBatchPrintModal()" class="px-4 py-2 text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl">ปิด</button>
+          <button type="button" id="btn-execute-batch-print" onclick="executeBatchPrint()" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white rounded-xl flex items-center gap-1.5 shadow">
+            <i class="fa-solid fa-print"></i> พิมพ์ / บันทึก PDF ปิดเล่ม
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- TOAST NOTIFICATION -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-[75] space-y-2 no-print pointer-events-none"></div>
@@ -1265,6 +1376,9 @@
               <option value="REJECTED">ส่งกลับแก้ไข</option>
               <option value="CANCELLED">ยกเลิกใบเบิก</option>
             </select>
+            <button type="button" id="btn-batch-print-history" onclick="openBatchPrintModal()" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5">
+              <i class="fa-solid fa-book-open"></i> พิมพ์รวมปิดเล่ม (PDF)
+            </button>
             <button type="button" onclick="exportVouchersCSV()" class="px-3 py-2 bg-slate-900 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5">
               <i class="fa-solid fa-file-csv"></i> Export CSV
             </button>
@@ -1308,6 +1422,9 @@
           </button>
           <button type="button" id="btn-edit-budget" onclick="openBudgetEditModal()" class="hidden px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow flex items-center gap-1.5 transition-all">
             <i class="fa-solid fa-sliders"></i> ตั้งค่าเพดานงบโครงการ
+          </button>
+          <button type="button" id="btn-batch-print-budget" onclick="openBatchPrintModal()" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm">
+            <i class="fa-solid fa-book-open"></i> พิมพ์รวมปิดเล่ม (PDF)
           </button>
           <button type="button" onclick="exportVouchersCSV()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
             <i class="fa-solid fa-download"></i> ส่งออกรายงาน CSV
@@ -2861,6 +2978,11 @@
       if (latestBannerEl) latestBannerEl.classList.add("hidden");
       const reconEl = document.getElementById("statement-reconciliation-card");
       if (reconEl) reconEl.innerHTML = "";
+      const batchAreaEl = document.getElementById("batch-print-area");
+      if (batchAreaEl) batchAreaEl.innerHTML = "";
+      const batchPreviewEl = document.getElementById("batch-print-preview-wrap");
+      if (batchPreviewEl) batchPreviewEl.innerHTML = "";
+      document.body.classList.remove("batch-printing");
       document.getElementById("user-email-display").textContent = "ยังไม่ได้เข้าสู่ระบบ";
       document.getElementById("tab-admin").classList.add("hidden");
       createNewVoucher();
@@ -5652,6 +5774,351 @@
     }
 
     // =========================================================================
+    // 11C. พิมพ์รวมปิดเล่มเอกสารส่งภาควิชาฯ (Task 3: Batch Print & Cover Sheet)
+    // =========================================================================
+    function openBatchPrintModal() {
+      const projSel = document.getElementById("batch-filter-project");
+      const srcSel = document.getElementById("batch-filter-source");
+      if (projSel) {
+        const cur = projSel.value || "ALL";
+        projSel.innerHTML = `<option value="ALL">ทุกโครงการ</option>` +
+          CONFIG.PROJECTS.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+        if (Array.from(projSel.options).some(o => o.value === cur)) projSel.value = cur;
+      }
+      if (srcSel) {
+        const cur = srcSel.value || "ALL";
+        srcSel.innerHTML = `<option value="ALL">ทุกแหล่งงบประมาณ</option>` +
+          CONFIG.BUDGET_SOURCES.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+        if (Array.from(srcSel.options).some(o => o.value === cur)) srcSel.value = cur;
+      }
+      renderBatchPrintPreview();
+      document.getElementById("batch-print-modal").classList.remove("hidden");
+    }
+
+    function closeBatchPrintModal() {
+      document.getElementById("batch-print-modal").classList.add("hidden");
+      document.body.classList.remove("batch-printing");
+    }
+
+    function getFilteredVouchersForBatchPrint() {
+      const proj = document.getElementById("batch-filter-project")?.value || "ALL";
+      const src = document.getElementById("batch-filter-source")?.value || "ALL";
+      const stFilter = document.getElementById("batch-filter-status")?.value || "PAID";
+      const sortMode = document.getElementById("batch-filter-sort")?.value || "VOUCHER_ASC";
+
+      const list = vouchers.filter(v => {
+        if (proj !== "ALL" && v.ProjectName !== proj) return false;
+        if (src !== "ALL" && v.BudgetSource !== src) return false;
+        if (stFilter === "PAID") return v.Status === "PAID";
+        if (stFilter === "APPROVED_OR_PAID") return v.Status === "APPROVED" || v.Status === "PAID";
+        return v.Status !== "CANCELLED" && v.Status !== "REJECTED" && v.Status !== "DRAFT";
+      });
+
+      return list.sort((a, b) => {
+        if (sortMode === "DATE_ASC") {
+          const da = formatDateYMD(a.Date) || "";
+          const db = formatDateYMD(b.Date) || "";
+          if (da !== db) return da.localeCompare(db);
+        }
+        return String(a.VoucherNo || "").localeCompare(String(b.VoucherNo || ""), "en", { numeric: true });
+      });
+    }
+
+    function buildBatchCoverSheetHtml(list, filters) {
+      const grandTotal = Math.round(list.reduce((sum, v) => sum + (parseFloat(v.TotalAmount) || 0), 0) * 100) / 100;
+      const isDeptSrc = String(filters.source || "").includes("งบกิจกรรมนิสิต") && String(filters.source || "").includes("ภาควิชา");
+      const todayStr = getTodayBangkokYMD();
+      const statusLabelMap = {
+        PAID: "เฉพาะใบเบิกที่จ่ายเงินเรียบร้อยแล้ว (PAID)",
+        APPROVED_OR_PAID: "ใบเบิกที่อนุมัติแล้วและจ่ายแล้ว (APPROVED & PAID)",
+        ACTIVE: "ใบเบิกที่ใช้งานทั้งหมด (ไม่รวมยกเลิก/ส่งกลับ)"
+      };
+
+      const deptSums = {};
+      list.forEach(v => {
+        const d = v.Department || "อื่นๆ";
+        if (!deptSums[d]) deptSums[d] = { count: 0, total: 0 };
+        deptSums[d].count++;
+        deptSums[d].total = Math.round((deptSums[d].total + (parseFloat(v.TotalAmount) || 0)) * 100) / 100;
+      });
+
+      const tableRows = list.map((v, idx) => {
+        const items = safeJsonParse(v.ItemsJson, []);
+        const summaryDesc = Array.isArray(items) && items.length > 0
+          ? items.slice(0, 2).map(it => it.desc).filter(Boolean).join(", ") + (items.length > 2 ? ` (+${items.length - 2} รายการ)` : "")
+          : "-";
+        const stShort = (STATUS_META[v.Status] || {}).shortLabel || v.Status;
+        return `
+          <tr class="border-b border-slate-300">
+            <td class="py-1.5 px-2 text-center border-r border-slate-300 font-mono">${idx + 1}</td>
+            <td class="py-1.5 px-2 font-mono font-bold border-r border-slate-300 whitespace-nowrap">${escapeHtml(v.VoucherNo)}</td>
+            <td class="py-1.5 px-2 font-mono border-r border-slate-300 whitespace-nowrap">${escapeHtml(formatDateYMD(v.Date))}</td>
+            <td class="py-1.5 px-2 border-r border-slate-300">${escapeHtml(v.Department || "-")}</td>
+            <td class="py-1.5 px-2 border-r border-slate-300">${escapeHtml(v.RequesterName || "-")}</td>
+            <td class="py-1.5 px-2 border-r border-slate-300 text-[11px]">${escapeHtml(summaryDesc)}</td>
+            <td class="py-1.5 px-2 text-center border-r border-slate-300 text-[10px]">${escapeHtml(stShort)}</td>
+            <td class="py-1.5 px-2 text-right font-mono font-bold whitespace-nowrap">${formatBaht(v.TotalAmount)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const deptSummaryHtml = Object.entries(deptSums).map(([dept, d]) => `
+        <div class="flex items-center justify-between text-[11px] py-1 border-b border-slate-200 last:border-none">
+          <span>${escapeHtml(dept)} (${d.count} ฉบับ)</span>
+          <span class="font-mono font-bold">฿${formatBaht(d.total)}</span>
+        </div>
+      `).join("");
+
+      return `
+        <section class="text-slate-900">
+          <div class="text-center border-b-2 border-slate-800 pb-4 mb-5">
+            <div class="text-xs font-bold tracking-wide text-slate-600">ชุมนุมนิสิตภาควิชาวิศวกรรมการบินและอวกาศ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยเกษตรศาสตร์ (AeroClub KU)</div>
+            <h1 class="text-xl font-bold mt-1">ใบปะหน้าสรุปรายการเบิกจ่ายงบประมาณ (ปิดเล่มเอกสาร)</h1>
+            <div class="text-xs text-slate-600 mt-1">วันที่จัดทำรายงาน: ${escapeHtml(todayStr)} • ระบบ Aerowealth</div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-xs mb-4 p-3.5 rounded-lg border border-slate-300 bg-slate-50/60">
+            <div><strong>โครงการ:</strong> ${escapeHtml(filters.project === "ALL" ? "ทุกโครงการ" : filters.project)}</div>
+            <div><strong>แหล่งงบประมาณ:</strong> ${escapeHtml(filters.source === "ALL" ? "ทุกแหล่งงบประมาณ" : filters.source)}</div>
+            <div><strong>ขอบเขตสถานะ:</strong> ${escapeHtml(statusLabelMap[filters.status] || filters.status)}</div>
+            <div><strong>จำนวนเอกสารทั้งสิ้น:</strong> <span class="font-mono font-bold">${list.length}</span> ฉบับ</div>
+            <div class="col-span-2 pt-1.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <span><strong>ยอดเบิกจ่ายรวมทั้งสิ้น:</strong> <span class="text-base font-extrabold font-mono text-slate-950">฿${formatBaht(grandTotal)}</span></span>
+              <span class="font-semibold text-slate-700">(${escapeHtml(numberToThaiBaht(grandTotal))})</span>
+            </div>
+            ${isDeptSrc ? `
+              <div class="col-span-2 pt-1.5 border-t border-slate-200 text-[11px] text-slate-700">
+                <strong>ข้อมูลหัวบิลภาควิชาฯ:</strong> ${escapeHtml(DEPT_RECEIPT_HEADER_LINE1)} | <strong>${escapeHtml(DEPT_RECEIPT_HEADER_LINE2)}</strong>
+              </div>
+            ` : ""}
+          </div>
+
+          <table class="w-full text-left border-collapse border border-slate-400 text-xs mb-5">
+            <thead>
+              <tr class="bg-slate-100 border-b border-slate-400 font-bold">
+                <th class="py-2 px-2 w-10 text-center border-r border-slate-300">ที่</th>
+                <th class="py-2 px-2 border-r border-slate-300">เลขที่ใบเบิก</th>
+                <th class="py-2 px-2 border-r border-slate-300">วันที่</th>
+                <th class="py-2 px-2 border-r border-slate-300">ฝ่าย</th>
+                <th class="py-2 px-2 border-r border-slate-300">ผู้ขอเบิก</th>
+                <th class="py-2 px-2 border-r border-slate-300">รายการโดยสรุป</th>
+                <th class="py-2 px-2 text-center border-r border-slate-300">สถานะ</th>
+                <th class="py-2 px-2 text-right">ยอดเงิน (บาท)</th>
+              </tr>
+            </thead>
+            <tbody>${tableRows}</tbody>
+            <tfoot>
+              <tr class="bg-slate-100 font-bold border-t-2 border-slate-500">
+                <td colspan="7" class="py-2 px-3 text-right border-r border-slate-300">รวมทั้งสิ้น (${list.length} ฉบับ)</td>
+                <td class="py-2 px-2 text-right font-mono text-sm">฿${formatBaht(grandTotal)}</td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <div class="border border-slate-300 rounded-lg p-3 mb-8">
+            <div class="text-xs font-bold text-slate-800 mb-1.5">สรุปยอดรวมแยกตามฝ่าย</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6">${deptSummaryHtml}</div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-8 pt-6 text-center text-xs">
+            <div>
+              <div class="h-14 border-b border-dashed border-slate-400 mx-8 mb-2"></div>
+              <div class="font-bold">ผู้จัดทำ / เหรัญญิกชุมนุม</div>
+              <div class="text-slate-600 mt-0.5">(${escapeHtml(CONFIG.TREASURER_NAME)})</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">วันที่ ....../....../......</div>
+            </div>
+            <div>
+              <div class="h-14 border-b border-dashed border-slate-400 mx-8 mb-2"></div>
+              <div class="font-bold">ผู้รับรอง / ประธานชุมนุมฯ</div>
+              <div class="text-slate-600 mt-0.5">(........................................)</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">วันที่ ....../....../......</div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function buildSingleBatchVoucherHtml(v, includeReceipts, addPageBreakBefore) {
+      const items = safeJsonParse(v.ItemsJson, []);
+      const sigs = safeJsonParse(v.SignaturesJson, {});
+      const receipts = safeJsonParse(v.ReceiptsJson, []);
+      const total = parseFloat(v.TotalAmount) || 0;
+      const stLabel = (STATUS_META[v.Status] || {}).shortLabel || v.Status;
+
+      const itemsHtml = (Array.isArray(items) && items.length > 0 ? items : [{ desc: "-", qty: 0, price: 0 }]).map((it, idx) => {
+        const sub = Math.round((parseFloat(it.qty) || 0) * (parseFloat(it.price) || 0) * 100) / 100;
+        return `
+          <tr class="border-b border-slate-300">
+            <td class="py-1.5 px-2 text-center border-r border-slate-300 font-mono">${idx + 1}</td>
+            <td class="py-1.5 px-2 border-r border-slate-300">${escapeHtml(it.desc || "-")}</td>
+            <td class="py-1.5 px-2 text-center border-r border-slate-300 font-mono">${it.qty || 0}</td>
+            <td class="py-1.5 px-2 text-right border-r border-slate-300 font-mono">${formatBaht(it.price || 0)}</td>
+            <td class="py-1.5 px-2 text-right font-mono font-semibold">${formatBaht(sub)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const renderSigCol = (title, sigObj, fallbackName) => {
+        const safeUrl = sigObj && getSafeImageSrc(sigObj.dataUrl);
+        return `
+          <div class="text-center border border-slate-200 rounded-lg p-2.5">
+            <div class="text-[11px] font-bold text-slate-700 mb-1">${title}</div>
+            <div class="h-16 flex items-center justify-center">
+              ${safeUrl ? `<img src="${escapeHtml(safeUrl)}" alt="${title}" class="max-h-14 max-w-full object-contain">` : `<span class="text-[10px] text-slate-400">ยังไม่มีลายเซ็น</span>`}
+            </div>
+            <div class="text-[11px] font-semibold text-slate-800 border-t border-slate-200 pt-1 mt-1">(${escapeHtml(sigObj?.name || fallbackName)})</div>
+            <div class="text-[10px] text-slate-500">${escapeHtml(sigObj?.time || "วันที่ ....../....../......")}</div>
+          </div>
+        `;
+      };
+
+      let receiptsHtml = "";
+      if (includeReceipts) {
+        const validImgs = [];
+        if (Array.isArray(receipts)) {
+          receipts.forEach((r, idx) => {
+            const safe = getSafeImageSrc(r?.url);
+            if (safe) validImgs.push({ label: r.name || `ใบเสร็จที่ ${idx + 1}`, src: safe });
+          });
+        }
+        const safeSlip = getSafeImageSrc(v.PaymentSlipUrl);
+        if (safeSlip) {
+          validImgs.push({ label: `สลิปโอนเงินคืน (${v.PaidAt || "PAID"})`, src: safeSlip });
+        }
+        if (validImgs.length > 0) {
+          receiptsHtml = `
+            <div class="mt-4 pt-3 border-t border-dashed border-slate-300">
+              <div class="text-xs font-bold text-slate-800 mb-2">หลักฐานใบเสร็จและสลิปโอนเงินคืน (${escapeHtml(v.VoucherNo)})</div>
+              <div class="grid grid-cols-2 gap-3">
+                ${validImgs.map(im => `
+                  <div class="border border-slate-200 rounded-lg p-2 text-center bg-slate-50/40">
+                    <img src="${escapeHtml(im.src)}" alt="${escapeHtml(im.label)}" class="max-h-56 mx-auto object-contain rounded">
+                    <div class="text-[10px] text-slate-600 mt-1 truncate">${escapeHtml(im.label)}</div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      return `
+        <section class="${addPageBreakBefore ? "page-break mt-8 pt-6 border-t-2 border-slate-300" : ""} text-slate-900">
+          <div class="flex items-start justify-between border-b-2 border-slate-800 pb-3 mb-4 gap-3">
+            <div>
+              <div class="text-[11px] font-bold text-slate-600">ชุมนุมนิสิตภาควิชาวิศวกรรมการบินและอวกาศ มหาวิทยาลัยเกษตรศาสตร์ (AeroClub KU)</div>
+              <h2 class="text-base font-bold mt-0.5">ใบสำคัญขอเบิกจ่ายงบประมาณโครงการ</h2>
+            </div>
+            <div class="text-right text-xs">
+              <div class="font-mono font-bold text-sm">${escapeHtml(v.VoucherNo)}</div>
+              <div class="text-slate-600">วันที่: ${escapeHtml(formatDateYMD(v.Date))} • สถานะ: <strong>${escapeHtml(stLabel)}</strong></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs mb-4 p-3 rounded-lg border border-slate-300 bg-slate-50/50">
+            <div><strong>โครงการ:</strong> ${escapeHtml(v.ProjectName || "-")}</div>
+            <div><strong>แหล่งงบประมาณ:</strong> ${escapeHtml(v.BudgetSource || "-")}</div>
+            <div><strong>ผู้ขอเบิก:</strong> ${escapeHtml(v.RequesterName || "-")}</div>
+            <div><strong>รหัสนิสิต:</strong> <span class="font-mono">${escapeHtml(v.StudentId || "-")}</span> (${escapeHtml(v.Year || CONFIG.FIXED_YEAR)})</div>
+            <div><strong>ฝ่าย:</strong> ${escapeHtml(v.Department || "-")}</div>
+            <div><strong>เบอร์โทร:</strong> <span class="font-mono">${escapeHtml(normalizePhone(v.Phone) || "-")}</span></div>
+            ${v.BankInfo ? `<div class="col-span-2"><strong>หมายเหตุบัญชี:</strong> ${escapeHtml(v.BankInfo)}</div>` : ""}
+            ${v.Status === "PAID" ? `<div class="col-span-2 text-emerald-800"><strong>การจ่ายเงิน:</strong> โอนแล้วโดย ${escapeHtml(v.PaidBy || CONFIG.TREASURER_NAME)} เมื่อ ${escapeHtml(v.PaidAt || "-")} (${escapeHtml(v.PaymentNote || "-")})</div>` : ""}
+          </div>
+
+          <table class="w-full text-left border-collapse border border-slate-400 text-xs mb-4">
+            <thead>
+              <tr class="bg-slate-100 border-b border-slate-400 font-bold">
+                <th class="py-1.5 px-2 w-10 text-center border-r border-slate-300">ที่</th>
+                <th class="py-1.5 px-2 border-r border-slate-300">รายละเอียดค่าใช้จ่าย</th>
+                <th class="py-1.5 px-2 w-16 text-center border-r border-slate-300">จำนวน</th>
+                <th class="py-1.5 px-2 w-24 text-right border-r border-slate-300">ราคา/หน่วย</th>
+                <th class="py-1.5 px-2 w-28 text-right">รวม (บาท)</th>
+              </tr>
+            </thead>
+            <tbody>${itemsHtml}</tbody>
+            <tfoot>
+              <tr class="bg-slate-100 font-bold border-t-2 border-slate-500">
+                <td colspan="4" class="py-2 px-3 text-right border-r border-slate-300">ยอดรวมทั้งสิ้น (${escapeHtml(numberToThaiBaht(total))})</td>
+                <td class="py-2 px-2 text-right font-mono text-sm">฿${formatBaht(total)}</td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <div class="grid grid-cols-3 gap-3 mt-4">
+            ${renderSigCol("1. ผู้ขอเบิกเงิน", sigs.requester, v.RequesterName || "-")}
+            ${renderSigCol("2. เหรัญญิกผู้ตรวจทาน", sigs.treasurer, CONFIG.TREASURER_NAME)}
+            ${renderSigCol("3. ประธานผู้อนุมัติ", sigs.president, "ประธาน AeroClub")}
+          </div>
+
+          ${receiptsHtml}
+        </section>
+      `;
+    }
+
+    function renderBatchPrintPreview() {
+      const previewEl = document.getElementById("batch-print-preview-wrap");
+      const pillEl = document.getElementById("batch-summary-pill");
+      const printBtn = document.getElementById("btn-execute-batch-print");
+      if (!previewEl) return;
+
+      const list = getFilteredVouchersForBatchPrint();
+      const grandTotal = Math.round(list.reduce((sum, v) => sum + (parseFloat(v.TotalAmount) || 0), 0) * 100) / 100;
+      const includeCover = Boolean(document.getElementById("batch-opt-cover")?.checked);
+      const includeVouchers = Boolean(document.getElementById("batch-opt-vouchers")?.checked);
+      const includeReceipts = Boolean(document.getElementById("batch-opt-receipts")?.checked);
+
+      if (pillEl) pillEl.textContent = `พบ ${list.length} ใบเบิก • ฿${formatBaht(grandTotal)}`;
+
+      if (list.length === 0 || (!includeCover && !includeVouchers)) {
+        if (printBtn) printBtn.disabled = true;
+        previewEl.innerHTML = `
+          <div class="py-12 text-center text-slate-500 text-xs space-y-2">
+            <i class="fa-solid fa-folder-open text-3xl text-slate-300 block"></i>
+            <div class="font-bold text-slate-700">${list.length === 0 ? "ไม่พบใบเบิกที่ตรงตามเงื่อนไขตัวกรอง" : "กรุณาเลือกอย่างน้อย 1 ส่วนที่ต้องการพิมพ์ (ใบปะหน้า หรือ ใบเบิก)"}</div>
+            <p class="text-[11px]">ลองเปลี่ยนตัวกรองสถานะเป็น "อนุมัติแล้ว + จ่ายแล้ว" หรือ "ทุกสถานะที่ใช้งาน" เพื่อดูตัวอย่าง</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (printBtn) {
+        printBtn.disabled = false;
+        printBtn.innerHTML = `<i class="fa-solid fa-print"></i> พิมพ์ / บันทึก PDF ปิดเล่ม (${list.length} ใบเบิก)`;
+      }
+
+      const filters = {
+        project: document.getElementById("batch-filter-project")?.value || "ALL",
+        source: document.getElementById("batch-filter-source")?.value || "ALL",
+        status: document.getElementById("batch-filter-status")?.value || "PAID"
+      };
+
+      const sections = [];
+      if (includeCover) {
+        sections.push(buildBatchCoverSheetHtml(list, filters));
+      }
+      if (includeVouchers) {
+        list.forEach((v, idx) => {
+          sections.push(buildSingleBatchVoucherHtml(v, includeReceipts, includeCover || idx > 0));
+        });
+      }
+
+      previewEl.innerHTML = sections.join("\n");
+    }
+
+    function executeBatchPrint() {
+      const previewEl = document.getElementById("batch-print-preview-wrap");
+      const printArea = document.getElementById("batch-print-area");
+      if (!previewEl || !printArea || !previewEl.innerHTML.trim()) return;
+
+      printArea.innerHTML = previewEl.innerHTML;
+      document.body.classList.add("batch-printing");
+      setTimeout(() => {
+        window.print();
+      }, 150);
+    }
+
+    // =========================================================================
     // 11B. Admin Preferences & Audit Log Viewer
     // =========================================================================
     function previewThemeByKey(themeKey) {
@@ -6344,6 +6811,9 @@
 
       // บันทึกแบบร่างทันทีก่อนรีเฟรช/สลับแท็บ (กันข้อมูลหายแม้เพิ่งพิมพ์เสร็จไม่ถึง 0.35 วินาที)
       window.addEventListener("beforeunload", saveFormDraftNow);
+      window.addEventListener("afterprint", () => {
+        document.body.classList.remove("batch-printing");
+      });
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "hidden") saveFormDraftNow();
       });
