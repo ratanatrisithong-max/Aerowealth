@@ -7,7 +7,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://www.gstatic.com https://accounts.google.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://accounts.google.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://drive.google.com https://lh3.googleusercontent.com https://*.googleusercontent.com https://www.gstatic.com https://accounts.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://accounts.google.com https://*.googleapis.com https://*.firebaseio.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com; frame-src https://accounts.google.com https://apis.google.com https://aeroclub-ku-ebudget.firebaseapp.com; object-src 'none'; base-uri 'self';">
   <title>Aerowealth - ระบบเบิกจ่ายงบประมาณ ชุมนุมนิสิตภาควิชาวิศวกรรมการบินและอวกาศ (AeroClub KU)</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer">
 
   <!-- Firebase SDK (Compat) -->
@@ -17,16 +19,243 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 
   <style>
+    :root {
+      --ku-ivory: #f6f4ef;
+      --ku-surface: #ffffff;
+      --ku-stone-border: #e5e0d5;
+      --ku-emerald-deep: #072921;
+      --ku-emerald: #0d4a3a;
+      --ku-gold: #c5a059;
+      --ku-gold-soft: #e7cfa0;
+      --ku-ink: #1b1f1d;
+    }
+
     body {
-      font-family: 'Sarabun', sans-serif;
-      background-color: #f1f5f9;
-      color: #0f172a;
+      font-family: 'Lora', 'Anuphan', sans-serif;
+      background-color: var(--ku-ivory);
+      background-image:
+        radial-gradient(ellipse 80% 45% at 12% 0%, rgba(13, 74, 58, 0.08), transparent 60%),
+        radial-gradient(ellipse 65% 40% at 92% 4%, rgba(197, 160, 89, 0.11), transparent 55%),
+        radial-gradient(rgba(13, 74, 58, 0.045) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      background-attachment: fixed;
+      color: var(--ku-ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, .font-editorial {
+      font-family: 'Lora', 'Anuphan', serif;
+      letter-spacing: -0.01em;
+    }
+
+    /* ตัวเลขการเงินทุกตารางและ KPI เรียงหลักตรงกันเป๊ะ (Tabular Numbers) */
+    .font-mono,
+    table td.text-right,
+    table th.text-right,
+    #total-amount-display,
+    #budget-kpi-cards .text-2xl,
+    #dept-budget-summary-strip .text-xl,
+    #dept-budget-summary-strip .text-lg {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    #budget-kpi-cards .text-2xl,
+    #dept-budget-summary-strip .text-xl,
+    #total-amount-display {
+      font-family: 'Lora', 'Anuphan', serif;
+      letter-spacing: -0.015em;
+    }
+
+    .aerospace-header {
+      background:
+        radial-gradient(circle at 82% 20%, rgba(16, 185, 129, 0.14), transparent 44%),
+        radial-gradient(circle at 12% 90%, rgba(16, 185, 129, 0.13), transparent 45%),
+        linear-gradient(135deg, #051e18 0%, #093329 52%, #114739 100%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* การ์ดทางการแบบ Executive Financial Instrument (บูรณาการหลัก frontend-design + ui-ux-pro-max) */
+    main .bg-white.rounded-2xl {
+      border-color: var(--ku-stone-border);
+      box-shadow: 0 10px 30px -14px rgba(7, 41, 33, 0.11), 0 1px 3px rgba(7, 41, 33, 0.05);
+      transition: box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1), transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .aero-card {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.25s ease;
+    }
+
+    .aero-card::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 14px;
+      bottom: 14px;
+      width: 3px;
+      border-radius: 0 4px 4px 0;
+      background: linear-gradient(180deg, #0d4a3a 0%, #10b981 100%);
+      transform: scaleY(0);
+      transform-origin: center;
+      opacity: 0;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      pointer-events: none;
+    }
+
+    .aero-card:hover {
+      border-color: #d6cfc0;
+    }
+
+    .aero-card:focus-within {
+      border-color: #9dc5b8;
+      box-shadow: 0 14px 34px -14px rgba(7, 41, 33, 0.17), 0 2px 6px rgba(13, 74, 58, 0.06);
+      transform: translateY(-1px);
+    }
+
+    .aero-card:focus-within::after {
+      transform: scaleY(1);
+      opacity: 1;
+    }
+
+    .aero-section-num {
+      transition: background 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+    }
+
+    .aero-card:focus-within .aero-section-num:not(.is-complete) {
+      transform: scale(1.07);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+    }
+
+    .aero-section-num.is-complete {
+      background: linear-gradient(145deg, #059669, #10b981) !important;
+      color: #ffffff !important;
+      font-style: normal;
+      animation: aeroBadgePop 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes aeroBadgePop {
+      0% { transform: scale(0.8); }
+      60% { transform: scale(1.14); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes aeroRowIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    #expense-items-body tr {
+      animation: aeroRowIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes aeroTotalBump {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+
+    #total-amount-display.total-bump {
+      display: inline-block;
+      animation: aeroTotalBump 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .aero-section-num {
+      font-family: 'Lora', serif;
+      font-weight: 700;
+      font-style: italic;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(145deg, #0a372c, #125242);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      font-size: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      flex-shrink: 0;
+    }
+
+    #budget-kpi-cards > div:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px -12px rgba(7, 41, 33, 0.14);
+    }
+
+    @keyframes aeroCardIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes aircraftFlyIn {
+      0% { opacity: 0; transform: translateY(10px) scale(0.84) rotate(-8deg); }
+      65% { opacity: 1; transform: translateY(-2px) scale(1.06) rotate(2deg); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+    }
+
+    .aircraft-fly-in {
+      animation: aircraftFlyIn 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    main .aero-card {
+      animation: aeroCardIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      main .aero-card, .aero-card::after, .aero-section-num, .aircraft-fly-in, #expense-items-body tr, #total-amount-display { animation: none !important; transition: none !important; }
+    }
+
+    main input:not([type="checkbox"]):not([type="file"]),
+    main select,
+    main textarea {
+      border-color: #dcd6c9;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    main input:not([type="checkbox"]):not([type="file"]):focus,
+    main select:focus,
+    main textarea:focus {
+      border-color: #0d5c48 !important;
+      box-shadow: 0 0 0 3px rgba(13, 92, 72, 0.13) !important;
+      background-color: #ffffff !important;
+    }
+
+    /* เส้นเชื่อม Timeline 4 ขั้นตอน */
+    .timeline-connector {
+      flex: 1 1 18px;
+      min-width: 14px;
+      height: 2px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      opacity: 0.9;
+    }
+
+    /* กล่องเลือกเครื่องบินประจำตัว */
+    .aircraft-option-card {
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .aircraft-option-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(52, 211, 153, 0.55);
+      background: rgba(16, 185, 129, 0.14);
+    }
+    .aircraft-option-card.is-selected {
+      border-color: rgba(52, 211, 153, 0.85);
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.24), rgba(13, 74, 58, 0.55));
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.45), 0 8px 20px -8px rgba(0, 0, 0, 0.45);
     }
 
     canvas.sig-pad {
       touch-action: none;
       cursor: crosshair;
-      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-color: #fffdf9;
+      background-image: radial-gradient(#d5cec0 1px, transparent 1px);
       background-size: 16px 16px;
     }
 
@@ -34,13 +263,9 @@
       cursor: not-allowed;
     }
 
-    .aerospace-header {
-      background: linear-gradient(135deg, #06392f 0%, #0f172a 55%, #0369a1 100%);
-    }
-
     input:disabled, select:disabled, textarea:disabled {
-      background-color: #f1f5f9 !important;
-      color: #475569 !important;
+      background-color: #f3f1eb !important;
+      color: #57534e !important;
       cursor: not-allowed;
     }
 
@@ -184,6 +409,29 @@
             <i class="fa-solid fa-print"></i> พิมพ์ / บันทึก PDF ปิดเล่ม
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: เลือกโลโก้อากาศยานประจำตัว (Squadron Hangar — เก็บเฉพาะเครื่องของแต่ละคน) -->
+  <div id="aircraft-picker-modal" class="hidden fixed inset-0 bg-[#041712]/80 backdrop-blur-md z-[68] flex items-center justify-center p-4 no-print" onclick="if (event.target === this) closeAircraftPickerModal()">
+    <div class="bg-[#07241d] text-white rounded-2xl max-w-2xl w-full shadow-[0_28px_70px_-14px_rgba(0,0,0,0.75)] border border-white/15 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-white/10 bg-gradient-to-r from-[#051b15] to-[#0d3b30] flex items-center justify-between shrink-0">
+        <div>
+          <div class="text-[10px] uppercase tracking-[0.22em] text-[#e6ca89] font-semibold">Aerowealth Squadron Hangar</div>
+          <h3 class="text-base sm:text-lg font-bold text-white leading-tight mt-0.5">เลือกตราสัญลักษณ์อากาศยานประจำหน้าเว็บของคุณ</h3>
+          <p class="text-[11px] text-emerald-100/75 mt-0.5">บันทึกเฉพาะบนเบราว์เซอร์ของคุณเอง — เลือกได้ทั้งเครื่องบินขับไล่ (Fighter), สอดแนม (Recon) และทิ้งระเบิดทางยุทธศาสตร์ (Bomber)</p>
+        </div>
+        <button type="button" onclick="closeAircraftPickerModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-emerald-100 flex items-center justify-center shrink-0 transition-all">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div id="aircraft-picker-grid" class="p-5 grid grid-cols-2 sm:grid-cols-3 gap-3 overflow-y-auto"></div>
+
+      <div class="px-5 py-3 border-t border-white/10 bg-[#051a15] flex items-center justify-between text-[11px] text-emerald-100/70 shrink-0">
+        <span><i class="fa-solid fa-circle-info text-[#c5a059] mr-1"></i> อากาศยานที่เลือกจะแสดงเฉพาะหน้าเว็บของคุณ ไม่กระทบหน้าจอผู้อื่น</span>
+        <button type="button" onclick="closeAircraftPickerModal()" class="px-3.5 py-1.5 rounded-lg bg-[#c5a059] hover:bg-[#d8b468] text-[#072921] font-bold text-xs transition-all">เสร็จสิ้น</button>
       </div>
     </div>
   </div>
@@ -689,17 +937,19 @@
   </div>
 
   <!-- MODAL: เข้าสู่ระบบด้วย Google (@ku.th / Admin) -->
-  <div id="auth-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="aerospace-header p-6 text-white text-center relative">
-        <div class="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center mx-auto mb-3 text-emerald-300 text-2xl">
-          <i class="fa-solid fa-jet-fighter-up"></i>
+  <div id="auth-modal" class="fixed inset-0 bg-[#041712]/85 backdrop-blur-md z-50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-[0_24px_60px_-12px_rgba(4,23,18,0.55)] border border-slate-200 overflow-hidden">
+      <div class="aerospace-header px-6 py-7 text-white text-center relative">
+        <div id="auth-aircraft-emblem" class="w-16 h-16 rounded-2xl bg-white/10 border border-white/25 flex items-center justify-center mx-auto mb-3.5 text-emerald-100 shadow-inner">
+          <i class="fa-solid fa-jet-fighter-up text-2xl"></i>
         </div>
-        <h2 class="text-xl font-bold tracking-tight">Aerowealth</h2>
-        <p class="text-xs text-slate-300 mt-1">ระบบเบิกจ่ายและจัดสรรงบประมาณ ชุมนุมนิสิตวิศวกรรมการบินและอวกาศ (AeroClub KU)</p>
+        <div class="text-[10px] uppercase tracking-[0.22em] text-[#e6ca89] font-semibold mb-1">Kasetsart University • AeroClub</div>
+        <h2 class="text-2xl font-bold tracking-tight text-white">Aerowealth</h2>
+        <div class="w-12 h-0.5 bg-[#c5a059] mx-auto my-2.5 rounded-full"></div>
+        <p class="text-xs text-emerald-100/85 leading-relaxed">ระบบเบิกจ่ายและจัดสรรงบประมาณอย่างเป็นทางการ<br>ชุมนุมนิสิตภาควิชาวิศวกรรมการบินและอวกาศ มก.</p>
       </div>
 
-      <div class="p-6 space-y-4">
+      <div class="p-6 space-y-4 bg-[#fcfbf8]">
         <div id="inapp-browser-warning" class="hidden bg-amber-50 border-2 border-amber-400 rounded-xl p-3.5 text-xs text-amber-950 space-y-2">
           <div class="flex items-start gap-2 font-bold text-amber-900">
             <i class="fa-solid fa-triangle-exclamation text-amber-600 text-base mt-0.5"></i>
@@ -748,99 +998,165 @@
   </div>
 
   <!-- TOPBAR -->
-  <div class="bg-slate-900 text-white border-b border-slate-800 no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
+  <div class="bg-[#051e18] text-white border-b border-white/10 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 flex-wrap">
-        <span id="role-badge" class="px-2.5 py-1 rounded-md text-xs font-bold bg-sky-600 text-white flex items-center gap-1.5">
+        <span id="role-badge" class="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-700 text-white flex items-center gap-1.5">
           <i class="fa-solid fa-user-check"></i> กำลังโหลดสิทธิ์...
         </span>
-        <span id="user-email-display" class="text-xs text-slate-300 font-mono">ยังไม่ได้เข้าสู่ระบบ</span>
-        <button type="button" id="btn-switch-pres-mode" onclick="openPresidentModeSwitcher()" class="hidden text-[11px] bg-emerald-900/80 hover:bg-emerald-800 text-emerald-200 px-2.5 py-1 rounded-md border border-emerald-700 font-semibold transition-all">
+        <span id="user-email-display" class="text-xs text-emerald-100/80 font-mono">ยังไม่ได้เข้าสู่ระบบ</span>
+        <button type="button" id="btn-switch-pres-mode" onclick="openPresidentModeSwitcher()" class="hidden text-[11px] bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 px-2.5 py-1 rounded-md border border-emerald-400/40 font-semibold transition-all">
           <i class="fa-solid fa-repeat mr-1"></i> สลับโหมดประธาน
         </button>
       </div>
 
       <div class="flex items-center gap-2.5 flex-wrap">
-        <div id="sync-status" class="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
+        <div id="sync-status" class="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-white/5 border border-white/15 text-emerald-100/85">
           <span class="w-2 h-2 rounded-full bg-amber-400"></span>
           <span>รอเชื่อมต่อฐานข้อมูล</span>
         </div>
 
-        <button type="button" onclick="fetchVouchersFromServer()" title="ซิงก์ข้อมูลล่าสุด" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg border border-slate-700 transition-all">
+        <button type="button" onclick="fetchVouchersFromServer()" title="ซิงก์ข้อมูลล่าสุด" class="text-xs bg-white/10 hover:bg-white/15 text-emerald-50 px-2.5 py-1.5 rounded-lg border border-white/15 transition-all">
           <i class="fa-solid fa-rotate"></i> รีเฟรช
         </button>
 
-        <button type="button" onclick="logoutUser()" class="text-xs bg-rose-950/80 hover:bg-rose-800 text-rose-200 px-3 py-1.5 rounded-lg border border-rose-800 transition-all flex items-center gap-1.5">
+        <button type="button" onclick="logoutUser()" class="text-xs bg-rose-950/70 hover:bg-rose-900 text-rose-100 px-3 py-1.5 rounded-lg border border-rose-700/60 transition-all flex items-center gap-1.5">
           <i class="fa-solid fa-right-from-bracket"></i> ออกจากระบบ
         </button>
       </div>
     </div>
   </div>
 
-  <!-- HEADER หลัก -->
-  <header class="aerospace-header text-white shadow-lg sticky top-0 z-30 no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 text-xl shadow-inner">
-          <i class="fa-solid fa-rocket"></i>
-        </div>
+  <!-- HEADER หลัก (ไม่ล็อกติดด้านบน — แถบเลือกการดำเนินการชิดซ้าย และโลโก้ มก.+ภาควิชาฯ อยู่บรรทัดเดียวกันฝั่งขวา) -->
+  <header id="main-site-header" class="aerospace-header text-white shadow-lg no-print">
+    <!-- ลายน้ำพิกัดการบินแบบ Blueprint (Pure SVG, ทางการและสื่อถึงภาควิชาฯ) -->
+    <svg id="header-blueprint-svg" aria-hidden="true" class="pointer-events-none select-none absolute right-0 top-0 h-full w-[460px] opacity-[0.09] transition-opacity duration-200" viewBox="0 0 460 140" fill="none">
+      <circle cx="380" cy="70" r="115" stroke="#c5a059" stroke-width="0.9" stroke-dasharray="4 5"/>
+      <circle cx="380" cy="70" r="76" stroke="#c5a059" stroke-width="0.7"/>
+      <circle cx="380" cy="70" r="38" stroke="#c5a059" stroke-width="0.6" stroke-dasharray="2 4"/>
+      <line x1="220" y1="70" x2="460" y2="70" stroke="#c5a059" stroke-width="0.6"/>
+      <line x1="380" y1="0" x2="380" y2="140" stroke="#c5a059" stroke-width="0.6"/>
+      <path d="M265 118 Q330 48 455 18" stroke="#ebd39a" stroke-width="0.9" stroke-dasharray="3 3"/>
+    </svg>
+
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center gap-x-3 gap-y-3">
+      <div class="flex items-center gap-3 shrink-0">
+        <button type="button" id="aircraft-emblem-btn" onclick="openAircraftPickerModal()" title="คลิกเพื่อเปลี่ยนโลโก้เครื่องบินประจำหน้าเว็บของคุณ" class="group relative w-[52px] h-[52px] rounded-2xl bg-white/10 hover:bg-white/15 border border-white/20 hover:border-emerald-300/60 flex items-center justify-center text-emerald-100 shadow-[0_6px_18px_-4px_rgba(0,0,0,0.45)] shrink-0 transition-all cursor-pointer">
+          <span id="header-aircraft-svg" class="w-8 h-8 flex items-center justify-center transition-transform duration-300 group-hover:scale-110"></span>
+          <span class="absolute -bottom-1.5 -right-1.5 w-5 h-5 rounded-full bg-emerald-500 text-white text-[9px] flex items-center justify-center shadow ring-2 ring-[#093329] group-hover:scale-110 transition-transform">
+            <i class="fa-solid fa-repeat"></i>
+          </span>
+        </button>
+
         <div>
-          <h1 id="header-brand-title" class="text-base sm:text-lg font-bold tracking-tight leading-tight">Aerowealth • AeroClub KU</h1>
-          <p id="header-brand-subtitle" class="text-xs text-slate-300">ระบบเบิกจ่ายและจัดสรรงบประมาณ ชุมนุมนิสิตภาควิชาวิศวกรรมการบินและอวกาศ มก.</p>
+          <div class="flex flex-wrap items-center gap-2 mb-0.5">
+            <span class="text-[10px] uppercase tracking-[0.2em] text-emerald-200/80 font-semibold">Kasetsart University • Aerospace Eng.</span>
+            <button type="button" onclick="openAircraftPickerModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-[10px] font-mono font-bold text-emerald-100 transition-all">
+              <span id="header-aircraft-callsign">F-22 RAPTOR</span>
+              <i class="fa-solid fa-chevron-down text-[8px] opacity-80"></i>
+            </button>
+          </div>
+          <h1 id="header-brand-title" class="text-xl sm:text-2xl font-bold tracking-tight leading-tight text-white">Aerowealth • AeroClub KU</h1>
+          <p id="header-brand-subtitle" class="text-xs text-emerald-100/80 mt-0.5">ระบบเบิกจ่ายและจัดสรรงบประมาณ ชุมนุมนิสิตภาควิชาวิศวกรรมการบินและอวกาศ มก.</p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-1.5 bg-slate-900/60 p-1 rounded-xl border border-slate-700/70">
-        <button type="button" id="tab-form" onclick="switchTab('form')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white shadow transition-all">
-          <i class="fa-solid fa-file-pen mr-1"></i> แบบฟอร์ม & อนุมัติ
+      <!-- แถบเลือกการดำเนินการ (จัดชิดซ้ายต่อจากชื่อระบบ / ชิดซ้ายเมื่อขึ้นบรรทัดใหม่) -->
+      <div id="header-action-nav" class="flex flex-wrap items-center gap-1 bg-[#041a14]/75 p-1 rounded-xl border border-white/15 backdrop-blur-sm shadow-inner">
+        <button type="button" id="tab-form" onclick="switchTab('form')" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold bg-emerald-700 text-white shadow ring-1 ring-emerald-400/40 transition-all">
+          <i class="fa-solid fa-file-pen mr-1"></i> แบบฟอร์ม &amp; อนุมัติ
         </button>
-        <button type="button" id="tab-preview" onclick="switchTab('preview')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-all">
+        <button type="button" id="tab-preview" onclick="switchTab('preview')" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold text-emerald-100/80 hover:text-white transition-all">
           <i class="fa-solid fa-print mr-1"></i> เอกสาร A4
         </button>
-        <button type="button" id="tab-history" onclick="switchTab('history')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-all relative">
+        <button type="button" id="tab-history" onclick="switchTab('history')" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold text-emerald-100/80 hover:text-white transition-all relative">
           <i class="fa-solid fa-list-check mr-1"></i> รายการเบิก
-          <span id="pending-count-badge" class="ml-1 px-1.5 py-0.5 bg-amber-500 text-slate-950 rounded-full text-[10px] font-bold">0</span>
+          <span id="pending-count-badge" class="ml-1 px-1.5 py-0.5 bg-[#d6b267] text-[#072921] rounded-full text-[10px] font-bold">0</span>
         </button>
-        <button type="button" id="tab-budget" onclick="switchTab('budget')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-all">
+        <button type="button" id="tab-budget" onclick="switchTab('budget')" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold text-emerald-100/80 hover:text-white transition-all">
           <i class="fa-solid fa-chart-pie mr-1"></i> งบประมาณ
         </button>
-        <button type="button" id="tab-admin" onclick="switchTab('admin')" class="hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-purple-200 hover:text-white transition-all">
+        <button type="button" id="tab-admin" onclick="switchTab('admin')" class="hidden px-2.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold text-purple-200 hover:text-white transition-all">
           <i class="fa-solid fa-user-shield mr-1"></i> ผู้ดูแลระบบ
         </button>
+      </div>
+
+      <!-- ลายน้ำตรามหาวิทยาลัยฯ และตราภาควิชาฯ อยู่บรรทัดเดียวกันทางฝั่งขวา -->
+      <div id="header-watermark-group" aria-hidden="true" class="hidden sm:flex items-center gap-2.5 pointer-events-none select-none opacity-[0.60] brightness-110 ml-auto shrink-0">
+        <img id="header-watermark-ku" src="data:image/png;base64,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" alt="" class="h-9 w-9 object-contain">
+        <span class="h-6 w-px bg-[#ebd39a]/55"></span>
+        <img id="header-watermark-ase" src="data:image/png;base64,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" alt="" class="h-7 w-auto object-contain">
       </div>
     </div>
   </header>
 
+  <!-- FLOATING GLASS NAV BAR (แถบเมนูลอยโปร่งแสงขนาดกะทัดรัด โผล่เมื่อเลื่อนลงเลย Header) -->
+  <nav id="floating-glass-nav" aria-label="แถบเมนูลัดแบบลอย" class="no-print fixed top-3 left-1/2 -translate-x-1/2 z-40 max-w-[96vw] transition-all duration-300 ease-out -translate-y-4 opacity-0 pointer-events-none">
+    <div class="flex items-center gap-1 bg-[#06241d]/85 backdrop-blur-md px-2 py-1.5 rounded-2xl border border-white/15 shadow-[0_14px_34px_-10px_rgba(4,23,18,0.6)] overflow-x-auto">
+      <button type="button" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" title="กลับขึ้นด้านบน" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-emerald-100 flex items-center justify-center transition-all shrink-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">
+        <span id="float-aircraft-svg" class="w-5 h-5 flex items-center justify-center"></span>
+      </button>
+      <span class="h-5 w-px bg-white/15 mx-0.5 shrink-0"></span>
+      <button type="button" id="float-tab-form" onclick="switchTab('form')" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-700 text-white shadow ring-1 ring-emerald-400/40 whitespace-nowrap transition-all outline-none">
+        <i class="fa-solid fa-file-pen mr-1"></i> แบบฟอร์ม &amp; อนุมัติ
+      </button>
+      <button type="button" id="float-tab-preview" onclick="switchTab('preview')" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold text-emerald-100/80 hover:text-white whitespace-nowrap transition-all outline-none">
+        <i class="fa-solid fa-print mr-1"></i> เอกสาร A4
+      </button>
+      <button type="button" id="float-tab-history" onclick="switchTab('history')" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold text-emerald-100/80 hover:text-white whitespace-nowrap transition-all relative outline-none">
+        <i class="fa-solid fa-list-check mr-1"></i> รายการเบิก
+        <span id="float-pending-count-badge" class="ml-1 px-1.5 py-0.5 bg-[#d6b267] text-[#072921] rounded-full text-[10px] font-bold">0</span>
+      </button>
+      <button type="button" id="float-tab-budget" onclick="switchTab('budget')" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold text-emerald-100/80 hover:text-white whitespace-nowrap transition-all outline-none">
+        <i class="fa-solid fa-chart-pie mr-1"></i> งบประมาณ
+      </button>
+      <button type="button" id="float-tab-admin" onclick="switchTab('admin')" class="hidden px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold text-purple-200 hover:text-white whitespace-nowrap transition-all outline-none">
+        <i class="fa-solid fa-user-shield mr-1"></i> ผู้ดูแลระบบ
+      </button>
+    </div>
+  </nav>
+
   <!-- MAIN CONTENT -->
   <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-    <!-- Workflow Progress Bar (4 ขั้นตอน) -->
-    <div id="workflow-banner" class="mb-6 bg-white rounded-2xl p-4 shadow-sm border border-slate-200 no-print">
+    <!-- แถบประกาศจากผู้ดูแลระบบ (ควบคุมแบบ Realtime จากหน้า Admin) -->
+    <div id="site-announcement-banner" class="hidden mb-4 rounded-2xl px-4 py-3 border shadow-sm flex items-start justify-between gap-3 text-xs sm:text-sm no-print">
+      <div class="flex items-start gap-2.5">
+        <i id="site-announcement-icon" class="fa-solid fa-bullhorn mt-0.5 text-base shrink-0"></i>
+        <div id="site-announcement-content" class="leading-relaxed font-medium"></div>
+      </div>
+      <button type="button" onclick="document.getElementById('site-announcement-banner').classList.add('hidden')" class="opacity-60 hover:opacity-100 px-1 transition-opacity shrink-0" title="ซ่อนประกาศชั่วคราว">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Workflow Progress Bar (4 ขั้นตอนแบบ Timeline ทางการ) -->
+    <div id="workflow-banner" class="mb-6 bg-white rounded-2xl p-4 sm:px-5 shadow-sm border border-[#e5e0d5] no-print">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2 text-xs overflow-x-auto pb-1 sm:pb-0">
-          <div id="step-1-pill" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full font-bold bg-sky-100 text-sky-800 border border-sky-300 whitespace-nowrap">
-            <span class="w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-[11px]">1</span>
-            ผู้ขอเบิกกรอก & เซ็น
+        <div class="flex flex-wrap items-center gap-2 text-xs flex-1 min-w-0">
+          <div id="step-1-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-xl font-bold bg-[#0d4a3a]/10 text-[#072921] border border-[#0d4a3a]/30 whitespace-nowrap">
+            <span class="w-5 h-5 rounded-full bg-[#0d4a3a] text-[#f3dfb0] flex items-center justify-center text-[11px] font-bold">1</span>
+            ผู้ขอเบิกกรอก &amp; เซ็น
           </div>
-          <i class="fa-solid fa-arrow-right text-slate-400 text-[10px]"></i>
-          <div id="step-2-pill" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full font-medium bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap">
-            <span class="w-5 h-5 rounded-full bg-slate-400 text-white flex items-center justify-center text-[11px]">2</span>
+          <div class="timeline-connector hidden lg:block"></div>
+          <div id="step-2-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-xl font-medium bg-[#f6f4ef] text-stone-500 border border-[#e5e0d5] whitespace-nowrap">
+            <span class="w-5 h-5 rounded-full bg-stone-400 text-white flex items-center justify-center text-[11px]">2</span>
             เหรัญญิกตรวจทาน
           </div>
-          <i class="fa-solid fa-arrow-right text-slate-400 text-[10px]"></i>
-          <div id="step-3-pill" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full font-medium bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap">
-            <span class="w-5 h-5 rounded-full bg-slate-400 text-white flex items-center justify-center text-[11px]">3</span>
+          <div class="timeline-connector hidden lg:block"></div>
+          <div id="step-3-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-xl font-medium bg-[#f6f4ef] text-stone-500 border border-[#e5e0d5] whitespace-nowrap">
+            <span class="w-5 h-5 rounded-full bg-stone-400 text-white flex items-center justify-center text-[11px]">3</span>
             ประธาน (1 ใน 3) อนุมัติ
           </div>
-          <i class="fa-solid fa-arrow-right text-slate-400 text-[10px]"></i>
-          <div id="step-4-pill" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full font-medium bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap">
-            <span class="w-5 h-5 rounded-full bg-slate-400 text-white flex items-center justify-center text-[11px]">4</span>
-            เหรัญญิกโอนเงิน & ปิดงาน
+          <div class="timeline-connector hidden lg:block"></div>
+          <div id="step-4-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-xl font-medium bg-[#f6f4ef] text-stone-500 border border-[#e5e0d5] whitespace-nowrap">
+            <span class="w-5 h-5 rounded-full bg-stone-400 text-white flex items-center justify-center text-[11px]">4</span>
+            เหรัญญิกโอนเงิน &amp; ปิดงาน
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
-          <button type="button" id="btn-new-voucher" onclick="createNewVoucher()" class="px-3 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg border border-slate-300 transition-all">
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btn-new-voucher" onclick="createNewVoucher()" class="px-3.5 py-2 text-xs font-bold bg-[#0b3c30] hover:bg-[#072921] text-white rounded-xl border border-emerald-800 shadow-sm transition-all">
             <i class="fa-solid fa-plus mr-1"></i> สร้างใบเบิกใหม่
           </button>
         </div>
@@ -870,10 +1186,10 @@
       <div class="lg:col-span-7 space-y-6">
 
         <!-- 1. ข้อมูลโครงการและงบประมาณ -->
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
-          <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 gap-2 flex-wrap">
-            <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
-              <i class="fa-solid fa-plane-departure text-emerald-600"></i> 1. ข้อมูลโครงการและแหล่งงบประมาณ
+        <div class="aero-card bg-white rounded-2xl p-6 shadow-sm border border-[#e5e0d5]">
+          <div class="flex items-center justify-between mb-4 pb-3 border-b border-[#ece7dc] gap-2 flex-wrap">
+            <h2 class="text-base font-bold text-[#0c2d24] flex items-center gap-2.5">
+              <span id="sec-badge-1" data-num="01" class="aero-section-num">01</span> ข้อมูลโครงการและแหล่งงบประมาณ
             </h2>
             <div class="flex items-center gap-2 flex-wrap">
               <span id="draft-autosave-badge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -954,9 +1270,9 @@
         </div>
 
         <!-- 2. ข้อมูลนิสิตผู้ขอเบิก -->
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
-          <h2 class="text-base font-bold text-slate-800 mb-4 pb-3 border-b border-slate-100 flex items-center gap-2">
-            <i class="fa-solid fa-id-card text-emerald-600"></i> 2. ข้อมูลนิสิตผู้ขอเบิก
+        <div class="aero-card bg-white rounded-2xl p-6 shadow-sm border border-[#e5e0d5]" style="animation-delay: 50ms">
+          <h2 class="text-base font-bold text-[#0c2d24] mb-4 pb-3 border-b border-[#ece7dc] flex items-center gap-2.5">
+            <span id="sec-badge-2" data-num="02" class="aero-section-num">02</span> ข้อมูลนิสิตผู้ขอเบิก
           </h2>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1007,10 +1323,10 @@
         </div>
 
         <!-- 3. รายการค่าใช้จ่าย -->
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
-            <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
-              <i class="fa-solid fa-receipt text-emerald-600"></i> 3. รายการค่าใช้จ่ายที่ขอเบิก
+        <div class="aero-card bg-white rounded-2xl p-6 shadow-sm border border-[#e5e0d5]" style="animation-delay: 100ms">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[#ece7dc]">
+            <h2 class="text-base font-bold text-[#0c2d24] flex items-center gap-2.5">
+              <span id="sec-badge-3" data-num="03" class="aero-section-num">03</span> รายการค่าใช้จ่ายที่ขอเบิก
             </h2>
             <div class="flex items-center gap-2">
               <button type="button" id="btn-open-bill-import" onclick="openBillImportModal()" class="px-3 py-1.5 text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-700 rounded-lg border border-sky-200 transition-all">
@@ -1037,22 +1353,22 @@
             </table>
           </div>
 
-          <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 p-3.5 rounded-xl">
-            <div class="text-xs text-slate-600">
-              ตัวอักษร: <span id="thai-baht-text" class="font-bold text-slate-800">(ศูนย์บาทถ้วน)</span>
+          <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-gradient-to-r from-[#072921] via-[#0c3d31] to-[#114a3b] text-white px-4 py-3.5 rounded-xl border border-emerald-800/70 shadow-sm">
+            <div class="text-xs text-emerald-100/90">
+              ตัวอักษร: <span id="thai-baht-text" class="font-bold text-white">(ศูนย์บาทถ้วน)</span>
             </div>
             <div class="text-right">
-              <span class="text-xs text-slate-500 mr-2">ยอดเบิกรวมทั้งสิ้น:</span>
-              <span id="total-amount-display" class="text-xl font-bold text-emerald-700">0.00</span>
-              <span class="text-xs font-bold text-slate-600 ml-1">บาท</span>
+              <span class="text-xs text-emerald-200/85 mr-2">ยอดเบิกรวมทั้งสิ้น:</span>
+              <span id="total-amount-display" class="text-2xl font-bold text-[#f3d999]">0.00</span>
+              <span class="text-xs font-bold text-emerald-100 ml-1">บาท</span>
             </div>
           </div>
         </div>
 
         <!-- 4. ช่องทางรับเงินคืน & หลักฐานใบเสร็จ -->
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
-          <h2 class="text-base font-bold text-slate-800 mb-4 pb-3 border-b border-slate-100 flex items-center gap-2">
-            <i class="fa-solid fa-qrcode text-emerald-600"></i> 4. ช่องทางรับเงินโอนคืน & หลักฐานใบเสร็จ
+        <div class="aero-card bg-white rounded-2xl p-6 shadow-sm border border-[#e5e0d5]" style="animation-delay: 140ms">
+          <h2 class="text-base font-bold text-[#0c2d24] mb-4 pb-3 border-b border-[#ece7dc] flex items-center gap-2.5">
+            <span id="sec-badge-4" data-num="04" class="aero-section-num">04</span> ช่องทางรับเงินโอนคืน &amp; หลักฐานใบเสร็จ
           </h2>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1113,11 +1429,11 @@
 
       <!-- คอลัมน์ขวา: ลายเซ็น + โอนเงิน + Admin Tools -->
       <div class="lg:col-span-5 space-y-5">
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 sticky top-20">
-          <h2 class="text-base font-bold text-slate-800 mb-1 flex items-center gap-2">
-            <i class="fa-solid fa-signature text-emerald-600"></i> 5. ระบบลงนามและยืนยันการจ่ายเงิน
+        <div class="aero-card bg-white rounded-2xl p-6 shadow-sm border border-[#e5e0d5]" style="animation-delay: 80ms">
+          <h2 class="text-base font-bold text-[#0c2d24] mb-1 flex items-center gap-2.5">
+            <span id="sec-badge-5" data-num="05" class="aero-section-num">05</span> ระบบลงนามและยืนยันการจ่ายเงิน
           </h2>
-          <p class="text-xs text-slate-500 mb-4 pb-3 border-b border-slate-100">
+          <p class="text-xs text-stone-500 mb-4 pb-3 border-b border-[#ece7dc]">
             ช่องที่พร้อมให้ลงนามจะมีกรอบสีเน้นและสถานะ <strong class="text-emerald-700">"พร้อมลงนาม"</strong>
           </p>
 
@@ -1596,66 +1912,214 @@
         </div>
       </div>
 
-      <form onsubmit="saveAdminPreferences(event)" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+      <form onsubmit="saveAdminPreferences(event)" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div>
             <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
-              <i class="fa-solid fa-sliders text-purple-600"></i> ตั้งค่าและตกแต่งหน้าเว็บ (System Preferences)
+              <i class="fa-solid fa-wand-magic-sparkles text-purple-600"></i> สตูดิโอจัดการและตกแต่งหน้าเว็บแบบ Realtime (Frontend Studio)
             </h3>
-            <p class="text-xs text-slate-500">ค่าที่บันทึกจะมีผลกับผู้ใช้ทุกคนทันทีที่เปิดเว็บ</p>
+            <p class="text-xs text-slate-500 mt-0.5">ปรับฟอนต์ สีธีม โหมดลอยเมนู ลายน้ำ หรือประกาศหน้าเว็บแล้วเห็นผลทันทีแบบ Realtime — กดบันทึกเพื่อเผยแพร่ให้ผู้ใช้ทุกคน</p>
           </div>
-          <button type="submit" id="btn-save-admin-prefs" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold shadow flex items-center gap-1.5 transition-all">
-            <i class="fa-solid fa-floppy-disk"></i> บันทึกการตั้งค่าระบบ
-          </button>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">ชื่อเว็บ / แบรนด์ (Brand Title)</label>
-            <input type="text" id="pref-brand-title" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-purple-500 outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">คำบรรยายใต้ชื่อเว็บ (Subtitle)</label>
-            <input type="text" id="pref-brand-subtitle" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-purple-500 outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">โทนสีหัวเว็บ (Header Theme)</label>
-            <select id="pref-theme" onchange="previewThemeByKey(this.value)" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-purple-500 outline-none">
-              <option value="aerospace">Aerospace Emerald-Blue (ค่าเริ่มต้น)</option>
-              <option value="ku-green">KU Emerald Green (เขียวเกษตร)</option>
-              <option value="deep-navy">Deep Aerospace Navy (น้ำเงินเข้ม)</option>
-              <option value="midnight-purple">Midnight Purple (ม่วงเข้ม)</option>
-            </select>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="resetFrontendPrefsToDefault()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
+              <i class="fa-solid fa-rotate-left"></i> คืนค่าดีไซน์เริ่มต้น
+            </button>
+            <button type="submit" id="btn-save-admin-prefs" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold shadow flex items-center gap-1.5 transition-all">
+              <i class="fa-solid fa-floppy-disk"></i> บันทึกและเผยแพร่ทันที
+            </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">รายชื่อโครงการ (1 บรรทัดต่อ 1 โครงการ)</label>
-            <textarea id="pref-projects" rows="5" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-purple-500 outline-none"></textarea>
+        <!-- 1) อัตลักษณ์แบรนด์ & ข้อความประกาศหน้าเว็บ -->
+        <div class="space-y-3">
+          <div class="text-xs font-bold text-purple-800 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-heading"></i> 1. ข้อความหัวเว็บ &amp; แถบประกาศหน้าเว็บ (Realtime)
           </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">แหล่งงบประมาณ (1 บรรทัดต่อ 1 แหล่ง)</label>
-            <textarea id="pref-budget-sources" rows="5" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-purple-500 outline-none"></textarea>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">ชื่อเว็บ / แบรนด์ (Brand Title)</label>
+              <input type="text" id="pref-brand-title" oninput="previewAdminFrontendRealtime()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-purple-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">คำบรรยายใต้ชื่อเว็บ (Subtitle)</label>
+              <input type="text" id="pref-brand-subtitle" oninput="previewAdminFrontendRealtime()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+            </div>
           </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">รายชื่อฝ่ายในชุมนุม (1 บรรทัดต่อ 1 ฝ่าย)</label>
-            <textarea id="pref-departments" rows="5" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-purple-500 outline-none"></textarea>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="md:col-span-2">
+              <label class="block text-xs font-bold text-slate-600 mb-1">ข้อความประกาศด้านบนหน้าเว็บ (เว้นว่างเพื่อซ่อนประกาศ)</label>
+              <input type="text" id="pref-announcement-text" oninput="previewAdminFrontendRealtime()" placeholder="เช่น ปิดรับใบเบิกโครงการ AERO CAMP 2026 วันที่ 15 ก.พ. เวลา 18:00 น." class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">รูปแบบสีแถบประกาศ</label>
+              <select id="pref-announcement-tone" onchange="previewAdminFrontendRealtime()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-purple-500 outline-none">
+                <option value="emerald">เขียวมรกต (ประกาศทั่วไป)</option>
+                <option value="amber">เหลืองอำพัน (แจ้งเตือนสำคัญ)</option>
+                <option value="sky">ฟ้าสดใส (ข้อมูลข่าวสาร)</option>
+                <option value="rose">แดงเข้ม (เร่งด่วน/ปิดระบบชั่วคราว)</option>
+              </select>
+            </div>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">เลขนำหน้ารหัสนิสิตที่อนุญาต (คั่นด้วย , หรือเว้นว่างเพื่อรับทุกชั้นปี)</label>
-            <input type="text" id="pref-student-prefixes" placeholder="เช่น 67 หรือ 66,67,68" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-purple-500 outline-none">
+        <!-- 2) ธีมสี ฟอนต์ และเลย์เอาต์ Frontend -->
+        <div class="space-y-4 pt-4 border-t border-slate-100">
+          <div class="text-xs font-bold text-purple-800 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-palette"></i> 2. ตกแต่งธีมสี ฟอนต์ Header &amp; ลูกเล่นหน้าเว็บ (เห็นผลทันที)
           </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">ข้อความชั้นปีเริ่มต้น</label>
-            <input type="text" id="pref-fixed-year" placeholder="เช่น ชั้นปีที่ 3" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">โทนสีหัวเว็บ (Header Theme)</label>
+              <select id="pref-theme" onchange="previewAdminFrontendRealtime()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-purple-500 outline-none">
+                <option value="aerospace">KU Deep Emerald (ค่าเริ่มต้น)</option>
+                <option value="ku-green">KU Emerald Green (เขียวเกษตร)</option>
+                <option value="deep-navy">Deep Aerospace Navy (น้ำเงินเข้ม)</option>
+                <option value="midnight-purple">Midnight Purple (ม่วงเข้ม)</option>
+                <option value="obsidian-slate">Obsidian Graphite (เทาดำหรู)</option>
+                <option value="custom">กำหนดสีไล่เฉดเอง (Custom)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">โทนพื้นหลังหน้าเว็บ (Canvas)</label>
+              <select id="pref-canvas-bg" onchange="previewAdminFrontendRealtime()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-purple-500 outline-none">
+                <option value="ivory">Warm Ivory (ครีมอุ่น — ค่าเริ่มต้น)</option>
+                <option value="snow">Pure Snow (ขาวคลีนมินิมอล)</option>
+                <option value="mint">Soft KU Mint (เขียวมินต์อ่อน)</option>
+                <option value="slate">Executive Slate (เทาเย็นทางการ)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">ฟอนต์ภาษาไทย (Google Fonts)</label>
+              <select id="pref-thai-font" onchange="previewAdminFrontendRealtime()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-purple-500 outline-none">
+                <option value="Anuphan">Anuphan (ร่วมสมัย — ค่าเริ่มต้น)</option>
+                <option value="IBM Plex Sans Thai">IBM Plex Sans Thai (คมชัดวิศวะ)</option>
+                <option value="Prompt">Prompt (ไม่มีหัว เรียบหรู)</option>
+                <option value="Noto Sans Thai">Noto Sans Thai (มาตรฐาน Google)</option>
+                <option value="Kanit">Kanit (เหลี่ยมคม สไตล์การบิน)</option>
+                <option value="Sarabun">Sarabun (ราชการทางการ)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">ฟอนต์อังกฤษ &amp; ตัวเลข</label>
+              <select id="pref-latin-font" onchange="previewAdminFrontendRealtime()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-purple-500 outline-none">
+                <option value="Lora">Lora (Serif ทางการ — ค่าเริ่มต้น)</option>
+                <option value="Playfair Display">Playfair Display (Editorial หรู)</option>
+                <option value="Inter">Inter (Modern Sans)</option>
+              </select>
+            </div>
           </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">ชื่อเหรัญญิกที่แสดงในระบบ</label>
-            <input type="text" id="pref-treasurer-name" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+
+          <!-- ช่องเลือกสี Custom Header (แสดงเมื่อเลือก theme = custom) -->
+          <div id="pref-custom-color-wrap" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4 p-3.5 rounded-xl bg-purple-50/60 border border-purple-200">
+            <div class="flex items-center gap-3">
+              <input type="color" id="pref-custom-header-start" value="#051e18" oninput="previewAdminFrontendRealtime()" class="w-10 h-10 rounded-lg border border-slate-300 cursor-pointer bg-white p-0.5">
+              <div>
+                <div class="text-xs font-bold text-slate-700">สีเริ่มต้น Header (ด้านซ้าย)</div>
+                <div class="text-[11px] text-slate-500">เลือกสีหลักของแถบด้านบน</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <input type="color" id="pref-custom-header-end" value="#114739" oninput="previewAdminFrontendRealtime()" class="w-10 h-10 rounded-lg border border-slate-300 cursor-pointer bg-white p-0.5">
+              <div>
+                <div class="text-xs font-bold text-slate-700">สีปลายทาง Header (ด้านขวา)</div>
+                <div class="text-[11px] text-slate-500">ไล่เฉดไปทางฝั่งขวาของ Header</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">พฤติกรรมแถบเมนูเวลาเลื่อนลง</label>
+              <select id="pref-nav-mode" onchange="previewAdminFrontendRealtime()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-purple-500 outline-none">
+                <option value="floating">Floating Glass Nav (ลอยโปร่งแสง — แนะนำ)</option>
+                <option value="sticky">ล็อกทั้ง Header ด้านบน (Sticky)</option>
+                <option value="static">ไม่ล็อก เลื่อนตามหน้าเว็บ</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">
+                ความเข้มลายน้ำตรา มก. + ภาควิชาฯ: <span id="pref-watermark-opacity-label" class="font-mono text-purple-700">60%</span>
+              </label>
+              <input type="range" id="pref-watermark-opacity" min="0" max="100" step="5" value="60" oninput="previewAdminFrontendRealtime()" class="w-full accent-purple-600 mt-2 cursor-pointer">
+              <div class="flex justify-between text-[10px] text-slate-400"><span>ซ่อน (0%)</span><span>จาง</span><span>ชัด (100%)</span></div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">ความโค้งมุมการ์ด (Card Radius)</label>
+              <select id="pref-card-radius" onchange="previewAdminFrontendRealtime()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-purple-500 outline-none">
+                <option value="16px">มนมาตรฐาน (16px — ค่าเริ่มต้น)</option>
+                <option value="10px">คมกระชับทางการ (10px)</option>
+                <option value="22px">มนละมุนทันสมัย (22px)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">เครื่องบินเริ่มต้นสำหรับผู้ใช้ใหม่</label>
+              <select id="pref-default-aircraft" onchange="previewAdminFrontendRealtime()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-purple-500 outline-none">
+                <option value="f22">F-22 Raptor</option>
+                <option value="gripen">JAS 39 Gripen (RTAF)</option>
+                <option value="f35">F-35 Lightning II</option>
+                <option value="f16">F-16 Fighting Falcon</option>
+                <option value="f14">F-14 Tomcat</option>
+                <option value="sr71">SR-71 Blackbird</option>
+                <option value="b2">B-2 Spirit (Bomber)</option>
+                <option value="b52">B-52 Stratofortress (Bomber)</option>
+                <option value="b21">B-21 Raider (Bomber)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-5 pt-1 text-xs font-semibold text-slate-700">
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="pref-show-blueprint" checked onchange="previewAdminFrontendRealtime()" class="w-4 h-4 rounded text-purple-600 accent-purple-600">
+              <span>แสดงลายเส้นพิกัดการบิน (Blueprint) บน Header</span>
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="pref-enable-animations" checked onchange="previewAdminFrontendRealtime()" class="w-4 h-4 rounded text-purple-600 accent-purple-600">
+              <span>เปิด Transition &amp; Checkmark อัตโนมัติบนขั้นตอน 01–05</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 3) โครงสร้างข้อมูลและสิทธิ์ในระบบ -->
+        <div class="space-y-4 pt-4 border-t border-slate-100">
+          <div class="text-xs font-bold text-purple-800 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-database"></i> 3. ข้อมูลโครงการ แหล่งงบประมาณ ฝ่าย และกฎการกรอกฟอร์ม
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">รายชื่อโครงการ (1 บรรทัดต่อ 1 โครงการ)</label>
+              <textarea id="pref-projects" rows="5" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-purple-500 outline-none"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">แหล่งงบประมาณ (1 บรรทัดต่อ 1 แหล่ง)</label>
+              <textarea id="pref-budget-sources" rows="5" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-purple-500 outline-none"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">รายชื่อฝ่ายในชุมนุม (1 บรรทัดต่อ 1 ฝ่าย)</label>
+              <textarea id="pref-departments" rows="5" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-purple-500 outline-none"></textarea>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">เลขนำหน้ารหัสนิสิตที่อนุญาต (คั่นด้วย , หรือเว้นว่างเพื่อรับทุกชั้นปี)</label>
+              <input type="text" id="pref-student-prefixes" placeholder="เช่น 67 หรือ 66,67,68" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-purple-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">ข้อความชั้นปีเริ่มต้น</label>
+              <input type="text" id="pref-fixed-year" placeholder="เช่น ชั้นปีที่ 3" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">ชื่อเหรัญญิกที่แสดงในระบบ</label>
+              <input type="text" id="pref-treasurer-name" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+            </div>
           </div>
         </div>
       </form>
@@ -1695,6 +2159,19 @@
     </div>
   </main>
 
+  <footer class="mt-8 border-t border-[#e2dcd0] bg-[#efeae0]/70 text-stone-600 text-xs no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="font-editorial font-bold text-[#0b3c30]">Aerowealth</span>
+        <span class="text-stone-400">•</span>
+        <span>ชุมนุมนิสิตภาควิชาวิศวกรรมการบินและอวกาศ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยเกษตรศาสตร์</span>
+      </div>
+      <div class="text-[11px] text-stone-500 font-mono">
+        AeroClub KU Executive Financial System
+      </div>
+    </div>
+  </footer>
+
   <script>
     // =========================================================================
     // 1. ตั้งค่าการเชื่อมต่อสาธารณะ (ไม่มีอีเมลเจ้าหน้าที่ รหัสผ่าน หรือ ID ฐานข้อมูลในไฟล์นี้)
@@ -1732,11 +2209,192 @@
     };
 
     const HEADER_THEMES = {
-      aerospace: "linear-gradient(135deg, #06392f 0%, #0f172a 55%, #0369a1 100%)",
+      aerospace: "linear-gradient(135deg, #051e18 0%, #093329 52%, #114739 100%)",
       "ku-green": "linear-gradient(135deg, #064e3b 0%, #065f46 50%, #047857 100%)",
-      "deep-navy": "linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #1d4ed8 100%)",
-      "midnight-purple": "linear-gradient(135deg, #1e1b4b 0%, #3b0764 55%, #6d28d9 100%)"
+      "deep-navy": "linear-gradient(135deg, #0b192c 0%, #163052 55%, #1e3a8a 100%)",
+      "midnight-purple": "linear-gradient(135deg, #1e1b4b 0%, #3b0764 55%, #6d28d9 100%)",
+      "obsidian-slate": "linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #334155 100%)"
     };
+
+    const CANVAS_THEMES = {
+      ivory: {
+        bg: "#f6f4ef",
+        img: "radial-gradient(ellipse 80% 45% at 12% 0%, rgba(13, 74, 58, 0.08), transparent 60%), radial-gradient(ellipse 65% 40% at 92% 4%, rgba(197, 160, 89, 0.09), transparent 55%), radial-gradient(rgba(13, 74, 58, 0.045) 1px, transparent 1px)"
+      },
+      snow: {
+        bg: "#f8fafc",
+        img: "radial-gradient(rgba(15, 23, 42, 0.035) 1px, transparent 1px)"
+      },
+      mint: {
+        bg: "#f1f7f4",
+        img: "radial-gradient(ellipse 80% 45% at 15% 0%, rgba(16, 185, 129, 0.10), transparent 60%), radial-gradient(rgba(13, 74, 58, 0.045) 1px, transparent 1px)"
+      },
+      slate: {
+        bg: "#eef2f6",
+        img: "radial-gradient(ellipse 75% 45% at 85% 0%, rgba(30, 58, 138, 0.07), transparent 58%), radial-gradient(rgba(15, 23, 42, 0.04) 1px, transparent 1px)"
+      }
+    };
+
+    const DEFAULT_FRONTEND_UI_PREFS = {
+      theme: "aerospace",
+      customHeaderStart: "#051e18",
+      customHeaderEnd: "#114739",
+      canvasBg: "ivory",
+      thaiFont: "Anuphan",
+      latinFont: "Lora",
+      navMode: "floating",
+      watermarkOpacity: 60,
+      cardRadius: "16px",
+      defaultAircraft: "f22",
+      showBlueprint: true,
+      enableAnimations: true,
+      announcementText: "",
+      announcementTone: "emerald"
+    };
+
+    // =========================================================================
+    // 1B. Squadron Aircraft Personal Emblem Switcher (เครื่องบินรบ & Bomber 9 รุ่น — เฉพาะหน้าเว็บตัวเอง)
+    // =========================================================================
+    const AIRCRAFT_STORAGE_KEY = "aerowealth_aircraft_emblem_v1";
+    const AIRCRAFT_FLEET = [
+      {
+        id: "f22",
+        name: "F-22 Raptor",
+        role: "Stealth Fighter",
+        tag: "FIGHTER",
+        svg: `<svg viewBox="0 0 64 64" fill="currentColor" class="w-full h-full"><path d="M32 4 L35.5 16 L36.5 23 L56 37 L56 42 L37.5 39 L37 46 L46 53 L45 57 L35 53 L33.8 58 L32 55 L30.2 58 L29 53 L19 57 L18 53 L27 46 L26.5 39 L8 42 L8 37 L27.5 23 L28.5 16 Z"/></svg>`
+      },
+      {
+        id: "gripen",
+        name: "JAS 39 Gripen",
+        role: "RTAF Delta-Canard",
+        tag: "RTAF FIGHTER",
+        svg: `<svg viewBox="0 0 64 64" fill="currentColor" class="w-full h-full"><path d="M32 4 L35 16 L43 22 L42 25.5 L35.5 24 L36.5 29 L55 46 L54 51 L36.5 48 L35 57 L32 59 L29 57 L27.5 48 L10 51 L9 46 L27.5 29 L28.5 24 L22 25.5 L21 22 L29 16 Z"/></svg>`
+      },
+      {
+        id: "f35",
+        name: "F-35 Lightning II",
+        role: "5th-Gen Multirole",
+        tag: "FIGHTER",
+        svg: `<svg viewBox="0 0 64 64" fill="currentColor" class="w-full h-full"><path d="M32 5 L36 17 L38 24 L54 36 L53 42 L37.5 40 L37 47 L45 54 L43.5 57.5 L35 54 L34 59 L30 59 L29 54 L20.5 57.5 L19 54 L27 47 L26.5 40 L11 42 L10 36 L26 24 L28 17 Z"/></svg>`
+      },
+      {
+        id: "f16",
+        name: "F-16 Falcon",
+        role: "RTAF Agile Fighter",
+        tag: "RTAF FIGHTER",
+        svg: `<svg viewBox="0 0 64 64" fill="currentColor" class="w-full h-full"><path d="M32 3 L34.5 17 L36.5 25 L54 39 L53 43.5 L36 42 L35.5 48 L44 55 L42.5 58 L34.5 55 L33.5 60 L30.5 60 L29.5 55 L21.5 58 L20 55 L28.5 48 L28 42 L11 43.5 L10 39 L27.5 25 L29.5 17 Z"/></svg>`
+      },
+      {
+        id: "f14",
+        name: "F-14 Tomcat",
+        role: "Swing-Wing Legend",
+        tag: "INTERCEPTOR",
+        svg: `<svg viewBox="0 0 64 64" fill="currentColor" class="w-full h-full"><path d="M32 4 L35.5 17 L39 23 L57 40 L55 44 L39 36 L39.5 46 L48 53 L47 57.5 L37.5 53 L36.5 58 L33.5 58 L32 52 L30.5 58 L27.5 58 L26.5 53 L17 57.5 L16 53 L24.5 46 L25 36 L9 44 L7 40 L25 23 L28.5 17 Z"/></svg>`
+      },
+      {
+        id: "sr71",
+        name: "SR-71 Blackbird",
+        role: "Mach 3+ Strategic Recon",
+        tag: "RECON",
+        svg: `<svg viewBox="0 0 64 64" fill="currentColor" class="w-full h-full"><path d="M32 2 L35 15 L36 27 L41 29 L42 23 L45 23 L46 33 L56 49 L55 53 L46 51 L45 57 L41 57 L40 50 L35.5 50 L34 60 L30 60 L28.5 50 L24 50 L23 57 L19 57 L18 51 L9 53 L8 49 L18 33 L19 23 L22 23 L23 29 L28 27 L29 15 Z"/></svg>`
+      },
+      {
+        id: "b2",
+        name: "B-2 Spirit",
+        role: "Stealth Flying-Wing Bomber",
+        tag: "BOMBER",
+        svg: `<svg viewBox="0 0 64 64" fill="currentColor" class="w-full h-full"><path d="M32 13 L60 40 L55 46 L46 39 L40 46 L32 39 L24 46 L18 39 L9 46 L4 40 Z"/></svg>`
+      },
+      {
+        id: "b52",
+        name: "B-52 Stratofortress",
+        role: "Heavy 8-Engine Bomber",
+        tag: "HEAVY BOMBER",
+        svg: `<svg viewBox="0 0 64 64" fill="currentColor" class="w-full h-full"><path d="M32 4 L34.5 10 L35 22 L42 26 L42 22 L45 22 L45 28 L51 31 L51 27 L54 27 L54 33 L60 37 L59 40 L35 32 L34.5 50 L44 56 L43 59 L34 56 L32 60 L30 56 L21 59 L20 56 L29.5 50 L29 32 L5 40 L4 37 L10 33 L10 27 L13 27 L13 31 L19 28 L19 22 L22 22 L22 26 L29 22 L29.5 10 Z"/></svg>`
+      },
+      {
+        id: "b21",
+        name: "B-21 Raider",
+        role: "Next-Gen Stealth Bomber",
+        tag: "BOMBER",
+        svg: `<svg viewBox="0 0 64 64" fill="currentColor" class="w-full h-full"><path d="M32 15 L59 38 L55 44 L41 37 L32 45 L23 37 L9 44 L5 38 Z"/></svg>`
+      }
+    ];
+
+    function getSelectedAircraftId() {
+      try {
+        const saved = localStorage.getItem(AIRCRAFT_STORAGE_KEY);
+        if (saved && AIRCRAFT_FLEET.some(a => a.id === saved)) return saved;
+      } catch {}
+      return "f22";
+    }
+
+    function applyAircraftEmblem(aircraftId, animate = false) {
+      const craft = AIRCRAFT_FLEET.find(a => a.id === aircraftId) || AIRCRAFT_FLEET[0];
+      const headerSvg = document.getElementById("header-aircraft-svg");
+      const authEmblem = document.getElementById("auth-aircraft-emblem");
+      const callsign = document.getElementById("header-aircraft-callsign");
+
+      if (headerSvg) {
+        headerSvg.innerHTML = craft.svg;
+        if (animate) {
+          headerSvg.classList.remove("aircraft-fly-in");
+          void headerSvg.offsetWidth;
+          headerSvg.classList.add("aircraft-fly-in");
+        }
+      }
+      if (authEmblem) {
+        authEmblem.innerHTML = `<span class="w-10 h-10 block">${craft.svg}</span>`;
+      }
+      const floatSvg = document.getElementById("float-aircraft-svg");
+      if (floatSvg) {
+        floatSvg.innerHTML = craft.svg;
+      }
+      if (callsign) {
+        callsign.textContent = craft.name.toUpperCase();
+      }
+    }
+
+    function openAircraftPickerModal() {
+      const grid = document.getElementById("aircraft-picker-grid");
+      const activeId = getSelectedAircraftId();
+      if (grid) {
+        grid.innerHTML = AIRCRAFT_FLEET.map(a => {
+          const isSel = a.id === activeId;
+          const tagCls = a.tag.includes("BOMBER")
+            ? "bg-amber-400/20 text-amber-200 border-amber-400/40"
+            : (a.tag.includes("RTAF") ? "bg-emerald-400/20 text-emerald-200 border-emerald-400/40" : "bg-sky-400/20 text-sky-200 border-sky-400/40");
+          return `
+            <button type="button" onclick="selectAircraftEmblem('${a.id}')" class="aircraft-option-card ${isSel ? "is-selected" : ""} text-left p-3.5 rounded-xl border border-white/15 bg-white/5 flex flex-col items-center gap-2 cursor-pointer">
+              <div class="w-full flex items-center justify-between gap-1">
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold border ${tagCls}">${escapeHtml(a.tag)}</span>
+                ${isSel ? `<span class="text-[#e6ca89] text-xs"><i class="fa-solid fa-circle-check"></i></span>` : ""}
+              </div>
+              <div class="w-14 h-14 text-[#f1da9f] flex items-center justify-center my-0.5">${a.svg}</div>
+              <div class="text-center">
+                <div class="font-editorial font-bold text-sm text-white leading-tight">${escapeHtml(a.name)}</div>
+                <div class="text-[10px] text-emerald-100/70 mt-0.5">${escapeHtml(a.role)}</div>
+              </div>
+            </button>
+          `;
+        }).join("");
+      }
+      document.getElementById("aircraft-picker-modal").classList.remove("hidden");
+    }
+
+    function closeAircraftPickerModal() {
+      document.getElementById("aircraft-picker-modal").classList.add("hidden");
+    }
+
+    function selectAircraftEmblem(aircraftId) {
+      const craft = AIRCRAFT_FLEET.find(a => a.id === aircraftId);
+      if (!craft) return;
+      try { localStorage.setItem(AIRCRAFT_STORAGE_KEY, craft.id); } catch {}
+      applyAircraftEmblem(craft.id, true);
+      openAircraftPickerModal();
+      showToast(`เปลี่ยนโลโก้หน้าเว็บของคุณเป็น ${craft.name} (${craft.role}) แล้ว`, "success");
+    }
 
     const STATUS_META = {
       DRAFT: { label: "ร่างเอกสาร (Draft)", shortLabel: "ร่างเอกสาร", badgeClass: "bg-slate-100 text-slate-700" },
@@ -1761,7 +2419,7 @@
     let systemPrefs = {
       brandTitle: "Aerowealth • AeroClub KU",
       brandSubtitle: "ระบบเบิกจ่ายและจัดสรรงบประมาณ ชุมนุมนิสิตภาควิชาวิศวกรรมการบินและอวกาศ มก.",
-      theme: "aerospace",
+      ...DEFAULT_FRONTEND_UI_PREFS,
       projects: [...CONFIG.PROJECTS],
       budgetSources: [...CONFIG.BUDGET_SOURCES],
       departments: [...CONFIG.DEPARTMENTS],
@@ -2470,6 +3128,12 @@
       if (!ok) return;
       clearFormDraft();
       createNewVoucher({ forceReset: true });
+      const vfEl = document.getElementById("view-form");
+      if (vfEl) {
+        vfEl.addEventListener("input", updateFormSectionProgress);
+        vfEl.addEventListener("change", updateFormSectionProgress);
+      }
+      updateFormSectionProgress();
       showToast("ล้างแบบร่างเรียบร้อยแล้ว", "info");
     }
 
@@ -2937,6 +3601,8 @@
       document.getElementById("btn-upload-statement").classList.toggle("hidden", !canUploadStatement);
       document.getElementById("btn-upload-statement-inline").classList.toggle("hidden", !canUploadStatement);
       document.getElementById("tab-admin").classList.toggle("hidden", userObj.role !== "admin");
+      const floatAdminBtn = document.getElementById("float-tab-admin");
+      if (floatAdminBtn) floatAdminBtn.classList.toggle("hidden", userObj.role !== "admin");
 
       // สำหรับนิสิต/ประธานโหมดขอเบิก: กู้คืนแบบร่างทันที (ก่อนรอ Server โหลดเสร็จ เพื่อไม่ให้ล้างข้อมูลหากผู้ใช้เริ่มพิมพ์)
       const isStudentLike = userObj.role !== "admin" && userObj.role !== "treasurer" && userObj.role !== "president";
@@ -3048,6 +3714,8 @@
       document.body.classList.remove("batch-printing");
       document.getElementById("user-email-display").textContent = "ยังไม่ได้เข้าสู่ระบบ";
       document.getElementById("tab-admin").classList.add("hidden");
+      const floatAdminBtnReset = document.getElementById("float-tab-admin");
+      if (floatAdminBtnReset) floatAdminBtnReset.classList.add("hidden");
       createNewVoucher();
 
       document.getElementById("president-mode-modal").classList.add("hidden");
@@ -3467,7 +4135,17 @@
         tr.querySelector(".item-subtotal").textContent = formatBaht(sub);
         total = Math.round((total + sub) * 100) / 100;
       });
-      document.getElementById("total-amount-display").textContent = formatBaht(total);
+      const totalDispEl = document.getElementById("total-amount-display");
+      const nextTotalText = formatBaht(total);
+      if (totalDispEl) {
+        const changed = totalDispEl.textContent !== nextTotalText;
+        totalDispEl.textContent = nextTotalText;
+        if (changed) {
+          totalDispEl.classList.remove("total-bump");
+          void totalDispEl.offsetWidth;
+          totalDispEl.classList.add("total-bump");
+        }
+      }
       document.getElementById("thai-baht-text").textContent = `(${numberToThaiBaht(total)})`;
       syncPreview();
       return total;
@@ -4670,17 +5348,17 @@
 
       const setPill = (el, state, num, text) => {
         if (state === "done") {
-          el.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-full font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap";
-          el.innerHTML = `<span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[11px]"><i class="fa-solid fa-check"></i></span> ${text}`;
+          el.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl font-bold bg-emerald-50 text-[#072921] border border-emerald-300/80 whitespace-nowrap";
+          el.innerHTML = `<span class="w-5 h-5 rounded-full bg-[#0d5c48] text-[#f3dfb0] flex items-center justify-center text-[11px]"><i class="fa-solid fa-check"></i></span> ${text}`;
         } else if (state === "active") {
-          el.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-full font-bold bg-sky-100 text-sky-800 border border-sky-300 whitespace-nowrap ring-2 ring-sky-200";
-          el.innerHTML = `<span class="w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-[11px]">${num}</span> ${text}`;
+          el.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl font-bold bg-[#0b3c30] text-white border border-emerald-700 whitespace-nowrap shadow-sm";
+          el.innerHTML = `<span class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[11px] font-extrabold">${num}</span> ${text}`;
         } else if (state === "rejected") {
-          el.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-full font-bold bg-rose-100 text-rose-800 border border-rose-300 whitespace-nowrap";
+          el.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl font-bold bg-rose-50 text-rose-800 border border-rose-300 whitespace-nowrap";
           el.innerHTML = `<span class="w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center text-[11px]"><i class="fa-solid fa-exclamation"></i></span> ${text}`;
         } else {
-          el.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-full font-medium bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap";
-          el.innerHTML = `<span class="w-5 h-5 rounded-full bg-slate-400 text-white flex items-center justify-center text-[11px]">${num}</span> ${text}`;
+          el.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl font-medium bg-[#f6f4ef] text-stone-500 border border-[#e5e0d5] whitespace-nowrap";
+          el.innerHTML = `<span class="w-5 h-5 rounded-full bg-stone-400 text-white flex items-center justify-center text-[11px]">${num}</span> ${text}`;
         }
       };
 
@@ -6724,9 +7402,207 @@
     // =========================================================================
     // 11B. Admin Preferences & Audit Log Viewer
     // =========================================================================
-    function previewThemeByKey(themeKey) {
-      const grad = HEADER_THEMES[themeKey] || HEADER_THEMES.aerospace;
+    const loadedDynamicGoogleFonts = new Set(["Anuphan", "Lora"]);
+
+    function ensureGoogleFontLoaded(fontName) {
+      if (!fontName || loadedDynamicGoogleFonts.has(fontName)) return;
+      const allowed = ["Anuphan", "IBM Plex Sans Thai", "Prompt", "Noto Sans Thai", "Kanit", "Sarabun", "Lora", "Playfair Display", "Inter"];
+      if (!allowed.includes(fontName)) return;
+      loadedDynamicGoogleFonts.add(fontName);
+      const encoded = fontName.replace(/\s+/g, "+");
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = `https://fonts.googleapis.com/css2?family=${encoded}:wght@300;400;500;600;700&display=swap`;
+      document.head.appendChild(link);
+    }
+
+    function previewThemeByKey(themeKey, customStart, customEnd) {
+      let grad = HEADER_THEMES[themeKey] || HEADER_THEMES.aerospace;
+      if (themeKey === "custom") {
+        const c1 = /^#[0-9a-fA-F]{6}$/.test(customStart || "") ? customStart : "#051e18";
+        const c2 = /^#[0-9a-fA-F]{6}$/.test(customEnd || "") ? customEnd : "#114739";
+        grad = `linear-gradient(135deg, ${c1} 0%, ${c2} 100%)`;
+      }
       document.querySelectorAll(".aerospace-header").forEach(el => { el.style.background = grad; });
+    }
+
+    function applyFrontendUiRealtime(ui) {
+      if (!ui || typeof ui !== "object") return;
+      const cfg = { ...DEFAULT_FRONTEND_UI_PREFS, ...ui };
+
+      // 1) Header Title & Subtitle
+      if (typeof ui.brandTitle === "string" && ui.brandTitle.trim()) {
+        const titleEl = document.getElementById("header-brand-title");
+        if (titleEl) titleEl.textContent = ui.brandTitle.trim();
+        document.title = `${ui.brandTitle.trim()} - ระบบเบิกจ่ายงบประมาณ`;
+      }
+      if (typeof ui.brandSubtitle === "string") {
+        const subEl = document.getElementById("header-brand-subtitle");
+        if (subEl) subEl.textContent = ui.brandSubtitle.trim();
+      }
+
+      // 2) Header Gradient Theme
+      previewThemeByKey(cfg.theme, cfg.customHeaderStart, cfg.customHeaderEnd);
+
+      // 3) Canvas Background
+      const canvas = CANVAS_THEMES[cfg.canvasBg] || CANVAS_THEMES.ivory;
+      document.body.style.backgroundColor = canvas.bg;
+      document.body.style.backgroundImage = canvas.img;
+
+      // 4) Dynamic Google Fonts (Thai + Latin)
+      const thaiFont = cfg.thaiFont || "Anuphan";
+      const latinFont = cfg.latinFont || "Lora";
+      ensureGoogleFontLoaded(thaiFont);
+      ensureGoogleFontLoaded(latinFont);
+
+      let dynStyle = document.getElementById("aerowealth-realtime-ui-style");
+      if (!dynStyle) {
+        dynStyle = document.createElement("style");
+        dynStyle.id = "aerowealth-realtime-ui-style";
+        document.head.appendChild(dynStyle);
+      }
+      const safeRadius = ["10px", "16px", "22px"].includes(cfg.cardRadius) ? cfg.cardRadius : "16px";
+      const animRule = cfg.enableAnimations === false
+        ? "main .aero-card, .aero-card::after, .aero-section-num, #expense-items-body tr, #total-amount-display { animation: none !important; transition: none !important; }"
+        : "";
+      dynStyle.textContent = `
+        body { font-family: '${latinFont}', '${thaiFont}', sans-serif !important; }
+        h1, h2, h3, .font-editorial, #budget-kpi-cards .text-2xl, #dept-budget-summary-strip .text-xl, #total-amount-display {
+          font-family: '${latinFont}', '${thaiFont}', serif !important;
+        }
+        main .bg-white.rounded-2xl, main .aero-card { border-radius: ${safeRadius} !important; }
+        ${animRule}
+      `;
+
+      // 5) Watermark Opacity & Blueprint Toggle
+      const wmGroup = document.getElementById("header-watermark-group");
+      const wmPct = Math.max(0, Math.min(100, Number.isFinite(Number(cfg.watermarkOpacity)) ? Number(cfg.watermarkOpacity) : 60));
+      if (wmGroup) {
+        wmGroup.style.opacity = wmPct === 0 ? "0" : String(wmPct / 100);
+        wmGroup.style.visibility = wmPct === 0 ? "hidden" : "visible";
+      }
+      const bpSvg = document.getElementById("header-blueprint-svg");
+      if (bpSvg) {
+        bpSvg.style.display = cfg.showBlueprint === false ? "none" : "";
+      }
+
+      // 6) Navigation Scroll Behavior (floating / sticky / static)
+      const header = document.getElementById("main-site-header");
+      const floatNav = document.getElementById("floating-glass-nav");
+      const navMode = ["floating", "sticky", "static"].includes(cfg.navMode) ? cfg.navMode : "floating";
+      window.__aerowealthNavMode = navMode;
+      if (header) {
+        header.classList.toggle("sticky", navMode === "sticky");
+        header.classList.toggle("top-0", navMode === "sticky");
+        header.classList.toggle("z-40", navMode === "sticky");
+      }
+      if (floatNav) {
+        if (navMode !== "floating") {
+          floatNav.classList.add("-translate-y-4", "opacity-0", "pointer-events-none");
+          floatNav.classList.remove("translate-y-0", "opacity-100", "pointer-events-auto");
+        }
+      }
+
+      // 7) Announcement Banner
+      const banner = document.getElementById("site-announcement-banner");
+      const bannerContent = document.getElementById("site-announcement-content");
+      const bannerIcon = document.getElementById("site-announcement-icon");
+      const text = (cfg.announcementText || "").trim();
+      if (banner && bannerContent) {
+        if (!text) {
+          banner.classList.add("hidden");
+        } else {
+          const toneMap = {
+            emerald: { box: "bg-emerald-50 border-emerald-200 text-emerald-950", icon: "fa-solid fa-bullhorn text-emerald-700" },
+            amber: { box: "bg-amber-50 border-amber-300 text-amber-950", icon: "fa-solid fa-triangle-exclamation text-amber-600" },
+            sky: { box: "bg-sky-50 border-sky-200 text-sky-950", icon: "fa-solid fa-circle-info text-sky-600" },
+            rose: { box: "bg-rose-50 border-rose-300 text-rose-950", icon: "fa-solid fa-bell text-rose-600" }
+          };
+          const t = toneMap[cfg.announcementTone] || toneMap.emerald;
+          banner.className = `mb-4 rounded-2xl px-4 py-3 border shadow-sm flex items-start justify-between gap-3 text-xs sm:text-sm no-print ${t.box}`;
+          if (bannerIcon) bannerIcon.className = `${t.icon} mt-0.5 text-base shrink-0`;
+          bannerContent.textContent = text;
+        }
+      }
+
+      // 8) Default Aircraft (applies if user hasn't picked a personal override, or when Admin tests live)
+      if (cfg.defaultAircraft && !localStorage.getItem(AIRCRAFT_STORAGE_KEY)) {
+        applyAircraftEmblem(cfg.defaultAircraft, false);
+      }
+    }
+
+    function readAdminFrontendUiInputs() {
+      const themeVal = document.getElementById("pref-theme")?.value || "aerospace";
+      const customWrap = document.getElementById("pref-custom-color-wrap");
+      if (customWrap) customWrap.classList.toggle("hidden", themeVal !== "custom");
+
+      const wmVal = parseInt(document.getElementById("pref-watermark-opacity")?.value ?? "60", 10);
+      const wmLabel = document.getElementById("pref-watermark-opacity-label");
+      if (wmLabel) wmLabel.textContent = `${wmVal}%`;
+
+      return {
+        brandTitle: document.getElementById("pref-brand-title")?.value.trim() || "Aerowealth • AeroClub KU",
+        brandSubtitle: document.getElementById("pref-brand-subtitle")?.value.trim() || "",
+        announcementText: document.getElementById("pref-announcement-text")?.value.trim() || "",
+        announcementTone: document.getElementById("pref-announcement-tone")?.value || "emerald",
+        theme: themeVal,
+        customHeaderStart: document.getElementById("pref-custom-header-start")?.value || "#051e18",
+        customHeaderEnd: document.getElementById("pref-custom-header-end")?.value || "#114739",
+        canvasBg: document.getElementById("pref-canvas-bg")?.value || "ivory",
+        thaiFont: document.getElementById("pref-thai-font")?.value || "Anuphan",
+        latinFont: document.getElementById("pref-latin-font")?.value || "Lora",
+        navMode: document.getElementById("pref-nav-mode")?.value || "floating",
+        watermarkOpacity: Number.isFinite(wmVal) ? wmVal : 60,
+        cardRadius: document.getElementById("pref-card-radius")?.value || "16px",
+        defaultAircraft: document.getElementById("pref-default-aircraft")?.value || "f22",
+        showBlueprint: document.getElementById("pref-show-blueprint")?.checked !== false,
+        enableAnimations: document.getElementById("pref-enable-animations")?.checked !== false
+      };
+    }
+
+    function previewAdminFrontendRealtime() {
+      const ui = readAdminFrontendUiInputs();
+      applyFrontendUiRealtime(ui);
+    }
+
+    function resetFrontendPrefsToDefault() {
+      const resetUi = {
+        brandTitle: "Aerowealth • AeroClub KU",
+        brandSubtitle: "ระบบเบิกจ่ายและจัดสรรงบประมาณ ชุมนุมนิสิตภาควิชาวิศวกรรมการบินและอวกาศ มก.",
+        ...DEFAULT_FRONTEND_UI_PREFS
+      };
+      populateFrontendUiInputs(resetUi);
+      applyFrontendUiRealtime(resetUi);
+      showToast("รีเซ็ตดีไซน์เป็นค่าเริ่มต้นแล้ว (กด 'บันทึกและเผยแพร่ทันที' เพื่อยืนยัน)", "info");
+    }
+
+    function populateFrontendUiInputs(src) {
+      const p = { ...DEFAULT_FRONTEND_UI_PREFS, ...(src || {}) };
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal("pref-brand-title", p.brandTitle || "Aerowealth • AeroClub KU");
+      setVal("pref-brand-subtitle", p.brandSubtitle || "");
+      setVal("pref-announcement-text", p.announcementText || "");
+      setVal("pref-announcement-tone", p.announcementTone || "emerald");
+      setVal("pref-theme", p.theme || "aerospace");
+      setVal("pref-custom-header-start", p.customHeaderStart || "#051e18");
+      setVal("pref-custom-header-end", p.customHeaderEnd || "#114739");
+      setVal("pref-canvas-bg", p.canvasBg || "ivory");
+      setVal("pref-thai-font", p.thaiFont || "Anuphan");
+      setVal("pref-latin-font", p.latinFont || "Lora");
+      setVal("pref-nav-mode", p.navMode || "floating");
+      setVal("pref-watermark-opacity", String(Number.isFinite(Number(p.watermarkOpacity)) ? Number(p.watermarkOpacity) : 60));
+      setVal("pref-card-radius", p.cardRadius || "16px");
+      setVal("pref-default-aircraft", p.defaultAircraft || "f22");
+
+      const bpEl = document.getElementById("pref-show-blueprint");
+      if (bpEl) bpEl.checked = p.showBlueprint !== false;
+      const animEl = document.getElementById("pref-enable-animations");
+      if (animEl) animEl.checked = p.enableAnimations !== false;
+
+      const wmLabel = document.getElementById("pref-watermark-opacity-label");
+      if (wmLabel) wmLabel.textContent = `${Number.isFinite(Number(p.watermarkOpacity)) ? Number(p.watermarkOpacity) : 60}%`;
+      const customWrap = document.getElementById("pref-custom-color-wrap");
+      if (customWrap) customWrap.classList.toggle("hidden", (p.theme || "aerospace") !== "custom");
     }
 
     function rebuildDynamicSelects() {
@@ -6781,16 +7657,10 @@
 
     function applySystemPreferences(prefs) {
       if (!prefs || typeof prefs !== "object") return;
-      systemPrefs = { ...systemPrefs, ...prefs };
+      systemPrefs = { ...DEFAULT_FRONTEND_UI_PREFS, ...systemPrefs, ...prefs };
 
-      if (systemPrefs.brandTitle) {
-        document.getElementById("header-brand-title").textContent = systemPrefs.brandTitle;
-        document.title = `${systemPrefs.brandTitle} - ระบบเบิกจ่ายงบประมาณ`;
-      }
-      if (systemPrefs.brandSubtitle) {
-        document.getElementById("header-brand-subtitle").textContent = systemPrefs.brandSubtitle;
-      }
-      if (systemPrefs.theme) previewThemeByKey(systemPrefs.theme);
+      applyFrontendUiRealtime(systemPrefs);
+
       if (Array.isArray(systemPrefs.projects) && systemPrefs.projects.length > 0) CONFIG.PROJECTS = [...systemPrefs.projects];
       if (Array.isArray(systemPrefs.budgetSources) && systemPrefs.budgetSources.length > 0) CONFIG.BUDGET_SOURCES = [...systemPrefs.budgetSources];
       if (Array.isArray(systemPrefs.departments) && systemPrefs.departments.length > 0) CONFIG.DEPARTMENTS = [...systemPrefs.departments];
@@ -6807,9 +7677,7 @@
     }
 
     function populateAdminPreferencesForm() {
-      document.getElementById("pref-brand-title").value = systemPrefs.brandTitle || "Aerowealth • AeroClub KU";
-      document.getElementById("pref-brand-subtitle").value = systemPrefs.brandSubtitle || "";
-      document.getElementById("pref-theme").value = systemPrefs.theme || "aerospace";
+      populateFrontendUiInputs(systemPrefs);
       document.getElementById("pref-projects").value = CONFIG.PROJECTS.join("\n");
       document.getElementById("pref-budget-sources").value = CONFIG.BUDGET_SOURCES.join("\n");
       document.getElementById("pref-departments").value = CONFIG.DEPARTMENTS.join("\n");
@@ -6837,10 +7705,9 @@
         ? prefixesRaw.split(",").map(s => s.replace(/\D/g, "")).filter(Boolean)
         : [];
 
+      const uiPrefs = readAdminFrontendUiInputs();
       const newPrefs = {
-        brandTitle: document.getElementById("pref-brand-title").value.trim() || "Aerowealth • AeroClub KU",
-        brandSubtitle: document.getElementById("pref-brand-subtitle").value.trim(),
-        theme: document.getElementById("pref-theme").value || "aerospace",
+        ...uiPrefs,
         projects,
         budgetSources,
         departments,
@@ -6851,7 +7718,7 @@
 
       const btn = document.getElementById("btn-save-admin-prefs");
       btn.disabled = true;
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึก...`;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึกและเผยแพร่...`;
 
       try {
         const idToken = await getFirebaseIdToken();
@@ -6865,13 +7732,13 @@
 
         applySystemPreferences(newPrefs);
         await fetchVouchersFromServer();
-        showToast("บันทึกการตั้งค่าระบบเรียบร้อยแล้ว (มีผลทันที)", "success");
+        showToast("บันทึกและเผยแพร่การตั้งค่าหน้าเว็บเรียบร้อยแล้ว (มีผลกับผู้ใช้ทุกคนทันที)", "success");
         loadAdminDashboardInfo();
       } catch (err) {
         showToast("บันทึกไม่สำเร็จ: " + err.message, "error");
       } finally {
         btn.disabled = false;
-        btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> บันทึกการตั้งค่าระบบ`;
+        btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> บันทึกและเผยแพร่ทันที`;
       }
     }
 
@@ -6951,6 +7818,7 @@
     // 12. เอกสาร A4 และตารางรายการเบิกทั้งหมด
     // =========================================================================
     function syncPreview() {
+      if (typeof updateFormSectionProgress === "function") updateFormSectionProgress();
       scheduleSaveFormDraft();
       document.getElementById("doc-voucher-no").textContent = document.getElementById("voucher-no").value || "-";
       document.getElementById("doc-date").textContent = formatDateYMD(document.getElementById("voucher-date").value) || "-";
@@ -7089,6 +7957,8 @@
         badgeCount = vouchers.filter(v => v.Status !== "PAID" && v.Status !== "CANCELLED").length;
       }
       document.getElementById("pending-count-badge").textContent = badgeCount;
+      const floatBadge = document.getElementById("float-pending-count-badge");
+      if (floatBadge) floatBadge.textContent = badgeCount;
 
       const filtered = vouchers.filter(v => {
         const matchStatus = statusFilter === "ALL" || v.Status === statusFilter;
@@ -7400,14 +8270,25 @@
         if (!viewEl || !btn) return;
         viewEl.classList.toggle("hidden", t !== tab);
         if (t === "admin" && currentUser?.role !== "admin") return;
+        const fBtn = document.getElementById(`float-tab-${t}`);
         if (t === tab) {
           btn.className = t === "admin"
-            ? "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-purple-600 text-white shadow transition-all"
-            : "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white shadow transition-all";
+            ? "px-2.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold bg-purple-700 text-white shadow ring-1 ring-purple-300/60 transition-all"
+            : "px-2.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold bg-emerald-700 text-white shadow ring-1 ring-emerald-400/40 transition-all";
+          if (fBtn) {
+            fBtn.className = t === "admin"
+              ? "px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-700 text-white shadow ring-1 ring-purple-300/60 whitespace-nowrap transition-all"
+              : "px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-700 text-white shadow ring-1 ring-emerald-400/40 whitespace-nowrap transition-all";
+          }
         } else {
           btn.className = t === "admin"
-            ? "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-purple-200 hover:text-white transition-all"
-            : "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-all relative";
+            ? "px-2.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold text-purple-200 hover:text-white transition-all"
+            : "px-2.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold text-emerald-100/80 hover:text-white transition-all relative";
+          if (fBtn) {
+            fBtn.className = t === "admin"
+              ? "px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold text-purple-200 hover:text-white whitespace-nowrap transition-all"
+              : "px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold text-emerald-100/80 hover:text-white whitespace-nowrap transition-all relative";
+          }
         }
       });
       if (tab === "preview") syncPreview();
@@ -7419,11 +8300,77 @@
       }
     }
 
+
+    function updateFormSectionProgress() {
+      try {
+        const setBadge = (id, done) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const num = el.getAttribute("data-num") || "";
+          const wasDone = el.classList.contains("is-complete");
+          if (done && !wasDone) {
+            el.classList.add("is-complete");
+            el.innerHTML = '<i class="fa-solid fa-check text-[11px]"></i>';
+          } else if (!done && wasDone) {
+            el.classList.remove("is-complete");
+            el.textContent = num;
+          }
+        };
+
+        const sec1Done = !!(document.getElementById("project-name")?.value && document.getElementById("voucher-date")?.value && document.getElementById("budget-source")?.value);
+        const rName = (document.getElementById("requester-name")?.value || "").trim();
+        const sId = (document.getElementById("student-id")?.value || "").replace(/\D/g, "");
+        const sPhone = (document.getElementById("student-phone")?.value || "").replace(/\D/g, "");
+        const sec2Done = rName.length >= 2 && /^67\d{8}$/.test(sId) && /^0\d{9}$/.test(sPhone);
+        const totalTxt = (document.getElementById("total-amount-display")?.textContent || "0").replace(/,/g, "");
+        const sec3Done = (parseFloat(totalTxt) || 0) > 0;
+        const sec4Done = !!(typeof qrImageDataUrl !== "undefined" && qrImageDataUrl);
+        const sec5Done = !!(typeof signatures !== "undefined" && signatures.requester && signatures.requester.dataUrl);
+
+        setBadge("sec-badge-1", sec1Done);
+        setBadge("sec-badge-2", sec2Done);
+        setBadge("sec-badge-3", sec3Done);
+        setBadge("sec-badge-4", sec4Done);
+        setBadge("sec-badge-5", sec5Done);
+      } catch (_) {}
+    }
+
+
+    function initFloatingGlassNav() {
+      const header = document.getElementById("main-site-header");
+      const floatNav = document.getElementById("floating-glass-nav");
+      if (!header || !floatNav) return;
+
+      const setVisible = (show) => {
+        if (show) {
+          floatNav.classList.remove("-translate-y-4", "opacity-0", "pointer-events-none");
+          floatNav.classList.add("translate-y-0", "opacity-100", "pointer-events-auto");
+        } else {
+          floatNav.classList.add("-translate-y-4", "opacity-0", "pointer-events-none");
+          floatNav.classList.remove("translate-y-0", "opacity-100", "pointer-events-auto");
+        }
+      };
+
+      if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver((entries) => {
+          const entry = entries[0];
+          setVisible((window.__aerowealthNavMode || "floating") === "floating" && !entry.isIntersecting && window.scrollY > 80);
+        }, { threshold: 0 });
+        observer.observe(header);
+      } else {
+        window.addEventListener("scroll", () => {
+          setVisible((window.__aerowealthNavMode || "floating") === "floating" && window.scrollY > (header.offsetTop + header.offsetHeight));
+        }, { passive: true });
+      }
+    }
+
     // =========================================================================
     // 13. Bootstrap (ล้างแคช PII เก่า + GIS + Firebase Auth Listener)
     // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
       clearLegacyLocalStorage();
+      applyAircraftEmblem(getSelectedAircraftId(), false);
+      initFloatingGlassNav();
 
       // ตรวจจับ Deep Link (?voucher=AERO-2569-xxx) ตั้งแต่เปิดหน้าเว็บ
       pendingDeepLinkVoucherNo = parseDeepLinkVoucherNoFromUrl();
