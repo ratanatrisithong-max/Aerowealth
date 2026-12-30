@@ -924,13 +924,32 @@
             </div>
           </div>
 
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อโครงการที่เบิกจ่าย <span class="text-rose-500">*</span></label>
-            <select id="project-name" onchange="syncPreview(); updateFormProjectBudgetHint();" class="editable-field w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none">
-              <option value="AERO CAMP 2026">AERO CAMP 2026</option>
-              <option value="AERO CSR">AERO CSR</option>
-            </select>
-            <div id="form-project-budget-hint" class="mt-1.5 text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-1"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อโครงการที่เบิกจ่าย <span class="text-rose-500">*</span></label>
+              <select id="project-name" onchange="syncPreview(); updateFormProjectBudgetHint();" class="editable-field w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none">
+                <option value="AERO CAMP 2026">AERO CAMP 2026</option>
+                <option value="AERO CSR">AERO CSR</option>
+              </select>
+              <div id="form-project-budget-hint" class="mt-1.5 text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-1"></div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">ประเภทการเบิกจ่าย</label>
+              <select id="voucher-type" onchange="onVoucherTypeChange()" class="editable-field w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-semibold focus:ring-2 focus:ring-violet-500 outline-none">
+                <option value="REIMBURSEMENT">เบิกคืนค่าใช้จ่าย (ซื้อแล้วนำบิลมาเบิก)</option>
+                <option value="ADVANCE">ขอเบิกเงินสำรองจ่ายล่วงหน้า (เคลียร์บิลภายหลัง)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="advance-mode-info-banner" class="hidden p-3.5 rounded-xl bg-violet-50 border border-violet-200 text-xs text-violet-950 space-y-1">
+            <div class="font-bold text-violet-900 flex items-center gap-1.5">
+              <i class="fa-solid fa-hand-holding-dollar text-violet-600"></i>
+              โหมดขอเบิกเงินสำรองจ่ายล่วงหน้า (Cash Advance &amp; Settlement)
+            </div>
+            <p class="text-[11px] text-violet-800 leading-relaxed">
+              เหมาะสำหรับค่าใช้จ่ายก้อนใหญ่ที่ยังไม่ได้ซื้อ (เช่น ค่าข้าวกล่อง / ค่าเสื้อ): เมื่อประธานอนุมัติและเหรัญญิกโอนเงินล่วงหน้าให้แล้ว <strong>หลังใช้งานเสร็จให้กลับมาเปิดใบเบิกเดิมเพื่อแนบใบเสร็จตัวจริงและสลิปโอนคืนเงินทอน (ถ้ามี)</strong> เพื่อปิดรายการ
+            </p>
           </div>
         </div>
 
@@ -1183,7 +1202,7 @@
             <div id="payment-completed-info" class="hidden space-y-2 text-xs text-emerald-900">
               <div class="flex items-center gap-2 font-bold text-emerald-700">
                 <i class="fa-solid fa-circle-check text-base"></i>
-                <span>โอนเงินคืนและปิดกระบวนการเรียบร้อยแล้ว</span>
+                <span id="payment-completed-heading">โอนเงินคืนและปิดกระบวนการเรียบร้อยแล้ว</span>
               </div>
               <div class="bg-white/90 rounded-lg p-2.5 border border-emerald-200 space-y-1 text-[11px]">
                 <div>ผู้โอนเงิน: <strong id="paid-by-text">-</strong></div>
@@ -1192,10 +1211,13 @@
               </div>
               <div id="paid-slip-box" class="hidden border border-emerald-200 rounded-lg bg-white p-1.5 text-center">
                 <img id="paid-slip-img" class="max-h-40 mx-auto object-contain rounded" alt="สลิปโอนเงินคืน">
-                <div class="text-[10px] text-slate-500 mt-1">สลิปยืนยันการโอนเงินคืนจากเหรัญญิก</div>
+                <div class="text-[10px] text-slate-500 mt-1">สลิปยืนยันการโอนเงินจากเหรัญญิก</div>
               </div>
             </div>
           </div>
+
+          <!-- ขั้นที่ 5 (เฉพาะเบิกล่วงหน้า): เคลียร์บิล & คืนเงินทอน (Cash Advance Settlement) -->
+          <div id="advance-settlement-card" class="hidden p-4 rounded-xl border-2 border-violet-400 bg-violet-50/50 mb-4 space-y-3"></div>
 
           <!-- เครื่องมือจัดการพิเศษเฉพาะ Admin -->
           <div id="admin-voucher-tools" class="hidden p-4 rounded-xl border-2 border-purple-300 bg-purple-50/60 mb-4 space-y-2.5">
@@ -1212,6 +1234,8 @@
                 <option value="PENDING_TREASURER">รอเหรัญญิกตรวจทาน (PENDING_TREASURER)</option>
                 <option value="PENDING_PRESIDENT">รอประธานอนุมัติ (PENDING_PRESIDENT)</option>
                 <option value="APPROVED">อนุมัติแล้ว • รอโอนเงิน (APPROVED)</option>
+                <option value="ADVANCE_PAID">รับเงินล่วงหน้าแล้ว • รอเคลียร์บิล (ADVANCE_PAID)</option>
+                <option value="PENDING_SETTLEMENT">ส่งบิลเคลียร์แล้ว • รอเหรัญญิกตรวจ (PENDING_SETTLEMENT)</option>
                 <option value="PAID">จ่ายเงินเรียบร้อย (PAID)</option>
                 <option value="REJECTED">ส่งกลับแก้ไข (REJECTED)</option>
                 <option value="CANCELLED">ยกเลิกใบเบิก (CANCELLED)</option>
@@ -1372,6 +1396,8 @@
               <option value="PENDING_TREASURER">รอเหรัญญิกตรวจทาน</option>
               <option value="PENDING_PRESIDENT">รอประธานอนุมัติ</option>
               <option value="APPROVED">อนุมัติแล้ว • รอโอนเงิน</option>
+              <option value="ADVANCE_PAID">รับเงินล่วงหน้าแล้ว • รอเคลียร์บิล</option>
+              <option value="PENDING_SETTLEMENT">ส่งบิลเคลียร์แล้ว • รอเหรัญญิกตรวจ</option>
               <option value="PAID">จ่ายเงินเรียบร้อย</option>
               <option value="REJECTED">ส่งกลับแก้ไข</option>
               <option value="CANCELLED">ยกเลิกใบเบิก</option>
@@ -1433,6 +1459,9 @@
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="budget-kpi-cards"></div>
+
+      <!-- ติดตามยอดค้างเคลียร์เงินสำรองจ่ายล่วงหน้า (Task 6: Cash Advance Tracker) -->
+      <div id="advance-tracker-section" class="hidden bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-violet-200 space-y-4"></div>
 
       <!-- ตารางงบประมาณควบคุมแยกตามฝ่าย (ตรงตามแผนงบประมาณชุมนุม) -->
       <div id="dept-budget-control-section" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
@@ -1714,6 +1743,8 @@
       PENDING_TREASURER: { label: "รอเหรัญญิกตรวจทาน", shortLabel: "รอเหรัญญิกตรวจทาน", badgeClass: "bg-amber-100 text-amber-800" },
       PENDING_PRESIDENT: { label: "รอประธานอนุมัติ", shortLabel: "รอประธานอนุมัติ", badgeClass: "bg-sky-100 text-sky-800" },
       APPROVED: { label: "อนุมัติแล้ว • รอเหรัญญิกโอนเงิน", shortLabel: "อนุมัติแล้ว • รอโอน", badgeClass: "bg-teal-100 text-teal-800" },
+      ADVANCE_PAID: { label: "รับเงินล่วงหน้าแล้ว • รอผู้เบิกเคลียร์บิล", shortLabel: "รอเคลียร์บิลล่วงหน้า", badgeClass: "bg-violet-100 text-violet-800" },
+      PENDING_SETTLEMENT: { label: "ส่งบิลเคลียร์แล้ว • รอเหรัญญิกตรวจ", shortLabel: "รอตรวจเคลียร์บิล", badgeClass: "bg-indigo-100 text-indigo-800" },
       PAID: { label: "จ่ายเงินเรียบร้อย (ปิดรายการ)", shortLabel: "จ่ายเงินเรียบร้อย", badgeClass: "bg-emerald-100 text-emerald-800" },
       REJECTED: { label: "ส่งกลับแก้ไข", shortLabel: "ส่งกลับแก้ไข", badgeClass: "bg-rose-100 text-rose-800" },
       CANCELLED: { label: "ยกเลิกใบเบิก", shortLabel: "ยกเลิกใบเบิก", badgeClass: "bg-slate-200 text-slate-600 line-through" }
@@ -1831,6 +1862,8 @@
     let currentVoucher = {
       VoucherNo: "",
       Status: "DRAFT",
+      VoucherType: "REIMBURSEMENT",
+      Settlement: null,
       RequesterEmail: "",
       RejectReason: "",
       RejectedBy: "",
@@ -1845,6 +1878,9 @@
     let qrImageBase64 = "";
     let receiptImages = [];
     let pendingPaymentSlipBase64 = "";
+    let settlementReceiptImages = [];
+    let pendingRefundSlipBase64 = "";
+    let pendingExtraPayoutSlipBase64 = "";
     let parsedBillItems = [];
     let signatures = {
       requester: { dataUrl: "", name: "", time: "" },
@@ -1969,6 +2005,19 @@
 
     function onBudgetSourceChange() {
       updateDepartmentHeaderBanner();
+      syncPreview();
+    }
+
+    function updateAdvanceBannerUI() {
+      const vt = document.getElementById("voucher-type")?.value || currentVoucher.VoucherType || "REIMBURSEMENT";
+      const banner = document.getElementById("advance-mode-info-banner");
+      if (banner) banner.classList.toggle("hidden", vt !== "ADVANCE");
+    }
+
+    function onVoucherTypeChange() {
+      currentVoucher.VoucherType = document.getElementById("voucher-type")?.value === "ADVANCE" ? "ADVANCE" : "REIMBURSEMENT";
+      updateAdvanceBannerUI();
+      renderActionButtons();
       syncPreview();
     }
 
@@ -2170,6 +2219,7 @@
           voucherDate: document.getElementById("voucher-date")?.value || getTodayBangkokYMD(),
           projectName: document.getElementById("project-name")?.value || CONFIG.PROJECTS[0],
           budgetSource: document.getElementById("budget-source")?.value || CONFIG.BUDGET_SOURCES[0],
+          voucherType: document.getElementById("voucher-type")?.value || "REIMBURSEMENT",
           requesterName,
           studentId,
           deptSelect,
@@ -2318,6 +2368,12 @@
         if (draft.budgetSource && Array.from(srcEl.options).some(o => o.value === draft.budgetSource)) {
           srcEl.value = draft.budgetSource;
         }
+        const vtEl = document.getElementById("voucher-type");
+        if (vtEl) {
+          vtEl.value = draft.voucherType === "ADVANCE" ? "ADVANCE" : "REIMBURSEMENT";
+          currentVoucher.VoucherType = vtEl.value;
+        }
+        updateAdvanceBannerUI();
 
         document.getElementById("requester-name").value = draft.requesterName || currentUser.name || "";
         const sidEl = document.getElementById("student-id");
@@ -2978,6 +3034,13 @@
       if (latestBannerEl) latestBannerEl.classList.add("hidden");
       const reconEl = document.getElementById("statement-reconciliation-card");
       if (reconEl) reconEl.innerHTML = "";
+      const advTrackerEl = document.getElementById("advance-tracker-section");
+      if (advTrackerEl) { advTrackerEl.classList.add("hidden"); advTrackerEl.innerHTML = ""; }
+      const advCardEl = document.getElementById("advance-settlement-card");
+      if (advCardEl) { advCardEl.classList.add("hidden"); advCardEl.innerHTML = ""; }
+      settlementReceiptImages = [];
+      pendingRefundSlipBase64 = "";
+      pendingExtraPayoutSlipBase64 = "";
       const batchAreaEl = document.getElementById("batch-print-area");
       if (batchAreaEl) batchAreaEl.innerHTML = "";
       const batchPreviewEl = document.getElementById("batch-print-preview-wrap");
@@ -3766,7 +3829,7 @@
     function canCancelCurrentVoucher() {
       if (!currentUser || currentVoucher.IsNew) return false;
       const st = currentVoucher.Status;
-      if (st === "PAID" || st === "CANCELLED" || st === "DRAFT") return false;
+      if (st === "PAID" || st === "CANCELLED" || st === "DRAFT" || st === "ADVANCE_PAID" || st === "PENDING_SETTLEMENT") return false;
       if (currentUser.role === "admin") return true;
       if (isVoucherOwner() && (st === "PENDING_TREASURER" || st === "REJECTED")) return true;
       if (currentUser.role === "treasurer" && (st === "PENDING_TREASURER" || st === "PENDING_PRESIDENT" || st === "APPROVED")) return true;
@@ -3938,13 +4001,27 @@
       const payForm = document.getElementById("payment-treasurer-form");
       const payDone = document.getElementById("payment-completed-info");
       const payBadge = document.getElementById("payment-status-badge");
+      const payHeading = document.getElementById("payment-completed-heading");
 
-      if (currentVoucher.Status === "APPROVED" || currentVoucher.Status === "PAID") {
+      const st = currentVoucher.Status;
+      const isAdv = currentVoucher.VoucherType === "ADVANCE";
+      if (st === "APPROVED" || st === "PAID" || st === "ADVANCE_PAID" || st === "PENDING_SETTLEMENT") {
         payBox.classList.remove("hidden");
-        if (currentVoucher.Status === "PAID") {
-          payBox.className = "p-4 rounded-xl border-2 border-emerald-400 bg-emerald-50/50 mb-4 space-y-3";
-          payBadge.textContent = "จ่ายเงินเรียบร้อย";
-          payBadge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white";
+        if (st === "PAID" || st === "ADVANCE_PAID" || st === "PENDING_SETTLEMENT") {
+          payBox.className = st === "PAID"
+            ? "p-4 rounded-xl border-2 border-emerald-400 bg-emerald-50/50 mb-4 space-y-3"
+            : "p-4 rounded-xl border-2 border-violet-300 bg-violet-50/40 mb-4 space-y-3";
+          payBadge.textContent = st === "PAID"
+            ? (isAdv ? "ปิดรายการแล้ว" : "จ่ายเงินเรียบร้อย")
+            : "โอนเงินล่วงหน้าแล้ว";
+          payBadge.className = st === "PAID"
+            ? "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white"
+            : "text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-600 text-white";
+          if (payHeading) {
+            payHeading.textContent = isAdv
+              ? (st === "PAID" ? "โอนเงินล่วงหน้าและเคลียร์บิลปิดรายการแล้ว" : "โอนเงินสำรองจ่ายล่วงหน้าแล้ว (รอเคลียร์บิลด้านล่าง)")
+              : "โอนเงินคืนและปิดกระบวนการเรียบร้อยแล้ว";
+          }
           payForm.classList.add("hidden");
           payDone.classList.remove("hidden");
 
@@ -3962,7 +4039,7 @@
           }
         } else {
           payBox.className = "p-4 rounded-xl border-2 border-teal-400 bg-teal-50/50 mb-4 space-y-3";
-          payBadge.textContent = "รอเหรัญญิกโอนเงิน";
+          payBadge.textContent = isAdv ? "รอโอนเงินล่วงหน้า" : "รอเหรัญญิกโอนเงิน";
           payBadge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-600 text-white";
           payDone.classList.add("hidden");
 
@@ -3977,9 +4054,447 @@
         payBox.classList.add("hidden");
       }
 
+      renderAdvanceSettlementCard();
       updateWorkflowProgressUI();
       renderAdminVoucherTools();
       renderActionButtons();
+    }
+
+    // =========================================================================
+    // 9B. ระบบเคลียร์บิลเงินสำรองจ่ายล่วงหน้า (Task 6: Cash Advance Settlement)
+    // =========================================================================
+    function renderAdvanceSettlementCard() {
+      const card = document.getElementById("advance-settlement-card");
+      if (!card) return;
+
+      const isAdv = currentVoucher.VoucherType === "ADVANCE";
+      const st = currentVoucher.Status;
+      if (!isAdv || (st !== "ADVANCE_PAID" && st !== "PENDING_SETTLEMENT" && st !== "PAID")) {
+        card.classList.add("hidden");
+        card.innerHTML = "";
+        return;
+      }
+
+      const advAmount = calculateTotals() || (parseFloat(currentVoucher.Settlement?.advanceAmount) || 0);
+      const settle = currentVoucher.Settlement || {};
+      const canOwnerSubmit = st === "ADVANCE_PAID" && (isVoucherOwner() || currentUser?.role === "admin");
+      const canTreasurerVerify = st === "PENDING_SETTLEMENT" && (currentUser?.role === "treasurer" || currentUser?.role === "admin");
+
+      card.classList.remove("hidden");
+
+      if (st === "ADVANCE_PAID") {
+        card.className = "p-4 rounded-xl border-2 border-violet-400 bg-violet-50/60 mb-4 space-y-3";
+        if (!canOwnerSubmit) {
+          card.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-violet-950 flex items-center gap-1.5">
+                <i class="fa-solid fa-hand-holding-dollar text-violet-600"></i> 5. เคลียร์บิลเงินสำรองจ่ายล่วงหน้า
+              </span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-600 text-white">รอผู้เบิกส่งบิล</span>
+            </div>
+            <p class="text-xs text-violet-900">
+              โอนเงินสำรองจ่ายล่วงหน้าแล้ว <strong>฿${formatBaht(advAmount)}</strong> — อยู่ระหว่างรอผู้ขอเบิกแนบใบเสร็จตัวจริงและสลิปคืนเงินทอน (ถ้ามี)
+            </p>
+            ${settle.rejectReason ? `<div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[11px] text-rose-800"><strong>ส่งกลับรอบก่อน:</strong> ${escapeHtml(settle.rejectReason)}</div>` : ""}
+          `;
+          return;
+        }
+
+        const prevSpentVal = settle.actualSpent !== undefined && settle.actualSpent !== null ? settle.actualSpent : "";
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-violet-950 flex items-center gap-1.5">
+              <i class="fa-solid fa-file-circle-check text-violet-600"></i> 5. ส่งหลักฐานเคลียร์บิลล่วงหน้า
+            </span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-600 text-white">พร้อมเคลียร์ยอด</span>
+          </div>
+
+          ${settle.rejectReason ? `
+            <div class="p-2.5 rounded-lg bg-rose-50 border border-rose-300 text-[11px] text-rose-800">
+              <div class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> เหรัญญิกส่งกลับให้แก้ไขหลักฐานเคลียร์บิล:</div>
+              <div>${escapeHtml(settle.rejectReason)}</div>
+            </div>
+          ` : ""}
+
+          <div class="p-2.5 rounded-lg bg-white border border-violet-200 flex items-center justify-between text-xs">
+            <span class="text-slate-600 font-semibold">ยอดเงินที่เบิกล่วงหน้ามา:</span>
+            <span class="font-mono font-extrabold text-violet-900 text-sm">฿${formatBaht(advAmount)}</span>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">ยอดใช้จ่ายจริงตามใบเสร็จทั้งหมด (บาท) <span class="text-rose-500">*</span></label>
+            <input type="number" id="settle-actual-spent" min="0" step="0.01" value="${escapeHtml(prevSpentVal)}" oninput="updateSettlementDiffPreview()" placeholder="กรอกยอดใช้จริง เช่น ${advAmount}" class="w-full px-3 py-2 bg-white border border-violet-300 rounded-lg text-sm font-mono font-bold outline-none focus:ring-2 focus:ring-violet-500">
+          </div>
+
+          <div id="settle-diff-preview" class="text-xs"></div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">แนบรูปใบเสร็จตัวจริง (ได้หลายรูป) <span class="text-rose-500">*</span></label>
+            <label class="flex flex-col items-center justify-center w-full h-20 border-2 border-dashed border-violet-300 rounded-xl cursor-pointer bg-white hover:bg-violet-50 transition-all">
+              <i class="fa-solid fa-receipt text-lg text-violet-500 mb-0.5"></i>
+              <span class="text-xs font-bold text-slate-700">+ เพิ่มรูปใบเสร็จตัวจริง</span>
+              <input type="file" id="settle-receipts-input" accept="image/jpeg,image/png,image/webp" multiple onchange="handleSettlementReceiptsUpload(event)" class="hidden">
+            </label>
+            <div id="settle-receipts-thumbs" class="grid grid-cols-3 gap-2 mt-2"></div>
+          </div>
+
+          <div id="settle-refund-slip-wrap" class="hidden space-y-1.5">
+            <label class="block text-[11px] font-bold text-amber-900">แนบสลิปโอนคืนเงินทอนเข้าบัญชีชุมนุม <span class="text-rose-500">*</span></label>
+            <label class="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-amber-400 rounded-xl cursor-pointer bg-white hover:bg-amber-50 transition-all overflow-hidden">
+              <div id="settle-refund-placeholder" class="text-center p-2">
+                <i class="fa-solid fa-money-bill-transfer text-lg text-amber-600 mb-0.5"></i>
+                <span class="block text-xs font-bold text-slate-700">คลิกเพื่อแนบสลิปโอนคืนเงินทอน *</span>
+              </div>
+              <img id="settle-refund-preview" class="hidden h-full w-full object-contain p-1" alt="สลิปโอนคืนเงินทอน">
+              <input type="file" id="settle-refund-slip-input" accept="image/jpeg,image/png,image/webp" onchange="handleRefundSlipUpload(event)" class="hidden">
+            </label>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">หมายเหตุสรุปการใช้จ่าย / การเคลียร์ยอด</label>
+            <textarea id="settle-note-input" rows="2" placeholder="เช่น ซื้อข้าวกล่องจริง 48,000 บาท โอนเงินทอนคืน 2,400 บาทเรียบร้อย" class="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-violet-500">${escapeHtml(settle.note || "")}</textarea>
+          </div>
+
+          <button type="button" id="btn-submit-settlement" onclick="submitAdvanceSettlement()" class="w-full py-2.5 px-4 bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white font-bold rounded-xl shadow flex items-center justify-center gap-2 text-xs transition-all">
+            <i class="fa-solid fa-paper-plane"></i> ส่งหลักฐานเคลียร์บิลให้เหรัญญิกตรวจ
+          </button>
+        `;
+        renderSettlementReceiptThumbs();
+        updateSettlementDiffPreview();
+        return;
+      }
+
+      // สถานะ PENDING_SETTLEMENT หรือ PAID (เคลียร์แล้ว)
+      const isSettled = st === "PAID";
+      card.className = isSettled
+        ? "p-4 rounded-xl border-2 border-emerald-400 bg-emerald-50/60 mb-4 space-y-3"
+        : "p-4 rounded-xl border-2 border-indigo-400 bg-indigo-50/60 mb-4 space-y-3";
+
+      const sAdv = parseFloat(settle.advanceAmount ?? advAmount) || 0;
+      const sAct = parseFloat(settle.actualSpent) || 0;
+      const sRef = parseFloat(settle.refundDue) || 0;
+      const sExt = parseFloat(settle.extraSpent) || 0;
+      const sNet = typeof settle.netClubOutflow === "number" ? settle.netClubOutflow : Math.min(sAdv, sAct);
+
+      const recImgsHtml = (Array.isArray(settle.receipts) ? settle.receipts : [])
+        .map((r, idx) => {
+          const safe = getSafeImageSrc(r?.url);
+          if (!safe) return "";
+          return `
+            <a href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer" class="block border border-slate-200 rounded-lg overflow-hidden bg-white h-16 hover:ring-2 hover:ring-indigo-400">
+              <img src="${escapeHtml(safe)}" alt="${escapeHtml(r.name || `ใบเสร็จเคลียร์ ${idx + 1}`)}" class="w-full h-full object-cover">
+            </a>
+          `;
+        }).join("");
+
+      const safeRefSlip = getSafeImageSrc(settle.refundSlipUrl);
+      const safeExtSlip = getSafeImageSrc(settle.extraSlipUrl);
+
+      let verifierHtml = "";
+      if (canTreasurerVerify) {
+        verifierHtml = `
+          <div class="pt-2.5 border-t border-indigo-200 space-y-2.5">
+            ${sExt > 0 ? `
+              <div class="p-2.5 rounded-lg bg-sky-50 border border-sky-200 space-y-2">
+                <div class="text-[11px] font-bold text-sky-900">ผู้เบิกใช้จ่ายจริงเกินยอดล่วงหน้า ฿${formatBaht(sExt)} (กรอกด้านล่างหากโอนจ่ายเพิ่มเติมให้ผู้เบิก)</div>
+                <input type="number" id="verify-extra-paid-input" min="0" step="0.01" value="${sExt}" placeholder="ยอดโอนเพิ่ม (บาท, ใส่ 0 ถ้าไม่โอนเพิ่ม)" class="w-full px-2.5 py-1.5 bg-white border border-sky-300 rounded-lg text-xs font-mono font-bold">
+                <label class="flex items-center justify-center gap-1.5 py-1.5 px-2 border border-dashed border-sky-400 rounded-lg cursor-pointer bg-white hover:bg-sky-50 text-[11px] font-semibold text-sky-800">
+                  <i class="fa-solid fa-receipt"></i> <span id="verify-extra-slip-label">แนบสลิปโอนเงินเพิ่มเติม (ถ้ามี)</span>
+                  <input type="file" id="verify-extra-slip-input" accept="image/jpeg,image/png,image/webp" onchange="handleExtraPayoutSlipUpload(event)" class="hidden">
+                </label>
+              </div>
+            ` : ""}
+            <input type="text" id="verify-settle-note-input" placeholder="หมายเหตุตรวจเคลียร์บิล (เช่น ใบเสร็จครบถ้วน รับเงินทอนครบแล้ว)" class="w-full px-3 py-1.5 bg-white border border-indigo-200 rounded-lg text-xs outline-none">
+            <button type="button" id="btn-verify-settle-approve" onclick="verifyAdvanceSettlement('APPROVE')" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-xl shadow flex items-center justify-center gap-1.5 text-xs transition-all">
+              <i class="fa-solid fa-circle-check"></i> ยืนยันเคลียร์บิลเรียบร้อย &amp; ปิดรายการ
+            </button>
+            <div class="pt-1 space-y-1.5">
+              <input type="text" id="verify-settle-reject-reason" placeholder="ระบุเหตุผลหากต้องการส่งกลับให้ผู้เบิกส่งหลักฐานเคลียร์ใหม่" class="w-full px-3 py-1.5 bg-white border border-rose-200 rounded-lg text-xs outline-none">
+              <button type="button" id="btn-verify-settle-reject" onclick="verifyAdvanceSettlement('REJECT')" class="w-full py-2 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold rounded-xl text-xs transition-all">
+                <i class="fa-solid fa-rotate-left mr-1"></i> ส่งกลับให้ส่งหลักฐานเคลียร์บิลใหม่
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold ${isSettled ? "text-emerald-950" : "text-indigo-950"} flex items-center gap-1.5">
+            <i class="fa-solid ${isSettled ? "fa-circle-check text-emerald-600" : "fa-clipboard-check text-indigo-600"}"></i>
+            5. ${isSettled ? "เคลียร์บิลเงินสำรองจ่ายเรียบร้อยแล้ว" : "สรุปหลักฐานเคลียร์บิล (รอเหรัญญิกตรวจ)"}
+          </span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isSettled ? "bg-emerald-600" : "bg-indigo-600"} text-white">
+            ${isSettled ? "ปิดรายการสมบูรณ์" : "รอตรวจเคลียร์บิล"}
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-[11px] bg-white/90 rounded-lg p-2.5 border ${isSettled ? "border-emerald-200" : "border-indigo-200"}">
+          <div>เบิกล่วงหน้า: <strong class="font-mono">฿${formatBaht(sAdv)}</strong></div>
+          <div>ใช้จ่ายจริง: <strong class="font-mono text-indigo-800">฿${formatBaht(sAct)}</strong></div>
+          ${sRef > 0 ? `<div class="text-amber-800">เงินทอนคืนชุมนุม: <strong class="font-mono">฿${formatBaht(sRef)}</strong></div>` : ""}
+          ${sExt > 0 ? `<div class="text-sky-800">ใช้เกินยอดล่วงหน้า: <strong class="font-mono">฿${formatBaht(sExt)}</strong></div>` : ""}
+          ${isSettled ? `<div class="col-span-2 pt-1 border-t border-emerald-100 text-emerald-800 font-bold">ยอดจ่ายสุทธิเข้าบัญชีงบประมาณ: <span class="font-mono">฿${formatBaht(sNet)}</span></div>` : ""}
+          <div class="col-span-2 text-slate-600">ผู้ส่งเคลียร์: <strong>${escapeHtml(settle.submittedBy || "-")}</strong> (${escapeHtml(settle.submittedAt || "-")})</div>
+          ${settle.note ? `<div class="col-span-2 text-slate-700">หมายเหตุ: ${escapeHtml(settle.note)}</div>` : ""}
+          ${isSettled ? `<div class="col-span-2 text-emerald-700">ตรวจยืนยันโดย: <strong>${escapeHtml(settle.verifiedBy || "-")}</strong> (${escapeHtml(settle.verifiedAt || "-")}) ${settle.verifyNote ? "• " + escapeHtml(settle.verifyNote) : ""}</div>` : ""}
+        </div>
+
+        ${recImgsHtml ? `<div><div class="text-[11px] font-bold text-slate-700 mb-1">ใบเสร็จตัวจริงที่แนบเคลียร์ยอด:</div><div class="grid grid-cols-3 gap-2">${recImgsHtml}</div></div>` : ""}
+
+        ${safeRefSlip ? `
+          <div class="border border-amber-200 rounded-lg bg-white p-1.5 text-center">
+            <img src="${escapeHtml(safeRefSlip)}" class="max-h-36 mx-auto object-contain rounded" alt="สลิปโอนคืนเงินทอน">
+            <div class="text-[10px] text-amber-800 font-semibold mt-1">สลิปโอนคืนเงินทอนเข้าบัญชีชุมนุม</div>
+          </div>
+        ` : ""}
+
+        ${safeExtSlip ? `
+          <div class="border border-sky-200 rounded-lg bg-white p-1.5 text-center">
+            <img src="${escapeHtml(safeExtSlip)}" class="max-h-36 mx-auto object-contain rounded" alt="สลิปโอนเงินเพิ่มเติม">
+            <div class="text-[10px] text-sky-800 font-semibold mt-1">สลิปโอนเงินเพิ่มเติมจากเหรัญญิก (฿${formatBaht(settle.extraPaidAmount || 0)})</div>
+          </div>
+        ` : ""}
+
+        ${verifierHtml}
+      `;
+    }
+
+    function updateSettlementDiffPreview() {
+      const box = document.getElementById("settle-diff-preview");
+      const refundWrap = document.getElementById("settle-refund-slip-wrap");
+      const inp = document.getElementById("settle-actual-spent");
+      if (!box || !inp) return;
+
+      const advAmt = calculateTotals();
+      const raw = inp.value.trim();
+      if (raw === "" || Number.isNaN(parseFloat(raw))) {
+        box.innerHTML = "";
+        if (refundWrap) refundWrap.classList.add("hidden");
+        return;
+      }
+
+      const actual = Math.max(0, Math.round(parseFloat(raw) * 100) / 100);
+      const diff = Math.round((advAmt - actual) * 100) / 100;
+
+      if (diff > 0) {
+        box.innerHTML = `<div class="p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 font-bold"><i class="fa-solid fa-coins mr-1 text-amber-600"></i> ใช้จ่ายน้อยกว่าที่เบิก — ต้องโอนคืนเงินทอนให้ชุมนุม <span class="font-mono text-rose-700">฿${formatBaht(diff)}</span></div>`;
+        if (refundWrap) refundWrap.classList.remove("hidden");
+      } else if (diff === 0) {
+        box.innerHTML = `<div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 font-bold"><i class="fa-solid fa-circle-check mr-1"></i> ใช้จ่ายตรงยอดเบิกล่วงหน้าพอดี (ไม่มีเงินทอนต้องคืน)</div>`;
+        if (refundWrap) refundWrap.classList.add("hidden");
+      } else {
+        box.innerHTML = `<div class="p-2.5 rounded-lg bg-sky-50 border border-sky-300 text-sky-900 font-bold"><i class="fa-solid fa-circle-info mr-1"></i> ใช้จ่ายจริงเกินยอดเบิกล่วงหน้าไป <span class="font-mono">฿${formatBaht(Math.abs(diff))}</span> (เหรัญญิกจะตรวจสอบและพิจารณาโอนเพิ่มเติม)</div>`;
+        if (refundWrap) refundWrap.classList.add("hidden");
+      }
+    }
+
+    function renderSettlementReceiptThumbs() {
+      const container = document.getElementById("settle-receipts-thumbs");
+      if (!container) return;
+      container.innerHTML = "";
+      settlementReceiptImages.forEach((img, idx) => {
+        const safe = getSafeImageSrc(img.url);
+        if (!safe) return;
+        const wrap = document.createElement("div");
+        wrap.className = "relative rounded-lg overflow-hidden border border-violet-200 h-16 bg-white";
+        wrap.innerHTML = `<img src="${escapeHtml(safe)}" alt="${escapeHtml(img.name || "ใบเสร็จ")}" class="w-full h-full object-cover">`;
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "absolute top-1 right-1 w-5 h-5 bg-rose-600 text-white rounded-full text-[10px] flex items-center justify-center";
+        delBtn.innerHTML = `<i class="fa-solid fa-xmark"></i>`;
+        delBtn.addEventListener("click", () => {
+          settlementReceiptImages.splice(idx, 1);
+          renderSettlementReceiptThumbs();
+        });
+        wrap.appendChild(delBtn);
+        container.appendChild(wrap);
+      });
+    }
+
+    async function handleSettlementReceiptsUpload(event) {
+      const input = event.target;
+      const files = Array.from(input.files || []);
+      if (files.length === 0) return;
+
+      const isDeptSource = isDepartmentBudgetSourceSelected();
+      for (const file of files) {
+        try {
+          const compressed = await compressImageToDataUrl(file, isDeptSource ? 1400 : 1100, 0.8);
+          let headerStatus = "";
+          if (isDeptSource) {
+            showToast(`AI กำลังตรวจสอบหัวบิลภาควิชาฯ สำหรับ ${file.name}...`, "info");
+            try {
+              const hc = await checkSingleReceiptHeaderWithAi(compressed);
+              if (hc && hc.isValid) {
+                headerStatus = "valid";
+                showToast(`${file.name}: หัวบิลภาควิชาฯ ถูกต้องตาม Format`, "success");
+              } else {
+                const ok = await promptDepartmentHeaderConfirmation(file.name, hc);
+                if (!ok) continue;
+                headerStatus = "confirmed_by_user";
+              }
+            } catch {}
+          }
+          settlementReceiptImages.push({ name: file.name, url: compressed, headerStatus });
+        } catch (err) {
+          showToast(`${file.name}: ${err.message}`, "error");
+        }
+      }
+      input.value = "";
+      renderSettlementReceiptThumbs();
+    }
+
+    async function handleRefundSlipUpload(event) {
+      const input = event.target;
+      const file = input.files[0];
+      if (!file) return;
+      try {
+        pendingRefundSlipBase64 = await compressImageToDataUrl(file, 1100, 0.8);
+        const img = document.getElementById("settle-refund-preview");
+        const ph = document.getElementById("settle-refund-placeholder");
+        if (img) { img.src = pendingRefundSlipBase64; img.classList.remove("hidden"); }
+        if (ph) ph.classList.add("hidden");
+        showToast("แนบสลิปโอนคืนเงินทอนแล้ว", "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      } finally {
+        input.value = "";
+      }
+    }
+
+    async function handleExtraPayoutSlipUpload(event) {
+      const input = event.target;
+      const file = input.files[0];
+      if (!file) return;
+      try {
+        pendingExtraPayoutSlipBase64 = await compressImageToDataUrl(file, 1100, 0.8);
+        const lbl = document.getElementById("verify-extra-slip-label");
+        if (lbl) lbl.textContent = `แนบแล้ว: ${file.name}`;
+        showToast("แนบสลิปโอนเงินเพิ่มเติมแล้ว", "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      } finally {
+        input.value = "";
+      }
+    }
+
+    async function submitAdvanceSettlement() {
+      if (isSubmitting) return;
+      const rawSpent = document.getElementById("settle-actual-spent")?.value;
+      const actualSpent = Math.round(parseFloat(rawSpent) * 100) / 100;
+      if (rawSpent === "" || Number.isNaN(actualSpent) || actualSpent < 0) {
+        showToast("กรุณากรอกยอดใช้จ่ายจริงตามใบเสร็จให้ถูกต้อง", "warning");
+        return;
+      }
+
+      const advAmt = calculateTotals();
+      const refundDue = Math.max(0, Math.round((advAmt - actualSpent) * 100) / 100);
+      if (actualSpent > 0 && settlementReceiptImages.length === 0) {
+        showToast("กรุณาแนบรูปใบเสร็จตัวจริงอย่างน้อย 1 รูปเพื่อเคลียร์ยอด", "warning");
+        return;
+      }
+      if (refundDue > 0 && !pendingRefundSlipBase64) {
+        showToast(`มียอดเงินทอนต้องคืน ฿${formatBaht(refundDue)} กรุณาแนบสลิปการโอนคืนเงินทอนก่อนส่ง`, "warning");
+        return;
+      }
+
+      const btn = document.getElementById("btn-submit-settlement");
+      isSubmitting = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> กำลังส่งหลักฐานเคลียร์บิล...`;
+      }
+
+      try {
+        const idToken = await getFirebaseIdToken();
+        const res = await fetch(CONFIG.WEB_APP_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "submit_settlement",
+            idToken,
+            settlement: {
+              VoucherNo: currentVoucher.VoucherNo,
+              actualSpent,
+              note: document.getElementById("settle-note-input")?.value.trim() || "",
+              receipts: settlementReceiptImages.map(r => ({
+                name: r.name,
+                url: r.url,
+                headerStatus: r.headerStatus || ""
+              })),
+              refundSlipUrl: refundDue > 0 ? pendingRefundSlipBase64 : ""
+            }
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "ส่งเคลียร์บิลไม่สำเร็จ");
+
+        settlementReceiptImages = [];
+        pendingRefundSlipBase64 = "";
+        await fetchVouchersFromServer();
+        loadVoucherIntoForm(data.voucher.VoucherNo);
+        showToast("ส่งหลักฐานเคลียร์บิลให้เหรัญญิกตรวจสอบเรียบร้อยแล้ว", "success");
+      } catch (err) {
+        showToast("ส่งเคลียร์บิลไม่สำเร็จ: " + err.message, "error");
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> ส่งหลักฐานเคลียร์บิลให้เหรัญญิกตรวจ`;
+        }
+      } finally {
+        isSubmitting = false;
+      }
+    }
+
+    async function verifyAdvanceSettlement(decision) {
+      if (isSubmitting) return;
+      const reason = document.getElementById("verify-settle-reject-reason")?.value.trim() || "";
+      if (decision === "REJECT" && !reason) {
+        showToast("กรุณาระบุเหตุผลในการส่งกลับหลักฐานเคลียร์บิล", "warning");
+        return;
+      }
+
+      const btn = document.getElementById(decision === "APPROVE" ? "btn-verify-settle-approve" : "btn-verify-settle-reject");
+      isSubmitting = true;
+      if (btn) btn.disabled = true;
+
+      try {
+        const idToken = await getFirebaseIdToken();
+        const extraPaidVal = parseFloat(document.getElementById("verify-extra-paid-input")?.value) || 0;
+        const res = await fetch(CONFIG.WEB_APP_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "verify_settlement",
+            idToken,
+            settlement: {
+              VoucherNo: currentVoucher.VoucherNo,
+              decision,
+              verifyNote: document.getElementById("verify-settle-note-input")?.value.trim() || "",
+              extraPaidAmount: decision === "APPROVE" ? extraPaidVal : 0,
+              extraSlipUrl: decision === "APPROVE" ? pendingExtraPayoutSlipBase64 : "",
+              reason: decision === "REJECT" ? reason : ""
+            }
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "บันทึกไม่สำเร็จ");
+
+        pendingExtraPayoutSlipBase64 = "";
+        await fetchVouchersFromServer();
+        loadVoucherIntoForm(data.voucher.VoucherNo);
+        showToast(
+          decision === "APPROVE"
+            ? `ยืนยันเคลียร์บิลและปิดรายการ ${data.voucher.VoucherNo} เรียบร้อยแล้ว!`
+            : `ส่งกลับหลักฐานเคลียร์บิล ${data.voucher.VoucherNo} ให้ผู้ขอเบิกแก้ไขแล้ว`,
+          decision === "APPROVE" ? "success" : "warning"
+        );
+      } catch (err) {
+        showToast("ดำเนินการไม่สำเร็จ: " + err.message, "error");
+        if (btn) btn.disabled = false;
+      } finally {
+        isSubmitting = false;
+      }
     }
 
     function renderAdminVoucherTools() {
@@ -4198,12 +4713,22 @@
         setPill(pill1, "done", 1, "ส่งคำขอเบิกแล้ว");
         setPill(pill2, "done", 2, "เหรัญญิกตรวจทานแล้ว");
         setPill(pill3, "done", 3, "ประธานอนุมัติแล้ว");
-        setPill(pill4, "active", 4, "รอเหรัญญิกโอนเงิน");
+        setPill(pill4, "active", 4, currentVoucher.VoucherType === "ADVANCE" ? "รอโอนเงินล่วงหน้า" : "รอเหรัญญิกโอนเงิน");
+      } else if (st === "ADVANCE_PAID") {
+        setPill(pill1, "done", 1, "ส่งคำขอเบิกแล้ว");
+        setPill(pill2, "done", 2, "เหรัญญิกตรวจทานแล้ว");
+        setPill(pill3, "done", 3, "ประธานอนุมัติแล้ว");
+        setPill(pill4, "active", 4, "โอนล่วงหน้าแล้ว • รอเคลียร์บิล");
+      } else if (st === "PENDING_SETTLEMENT") {
+        setPill(pill1, "done", 1, "ส่งคำขอเบิกแล้ว");
+        setPill(pill2, "done", 2, "เหรัญญิกตรวจทานแล้ว");
+        setPill(pill3, "done", 3, "ประธานอนุมัติแล้ว");
+        setPill(pill4, "active", 4, "รอเหรัญญิกตรวจเคลียร์บิล");
       } else if (st === "PAID") {
         setPill(pill1, "done", 1, "ส่งคำขอเบิกแล้ว");
         setPill(pill2, "done", 2, "เหรัญญิกตรวจทานแล้ว");
         setPill(pill3, "done", 3, "ประธานอนุมัติแล้ว");
-        setPill(pill4, "done", 4, "จ่ายเงินเรียบร้อย");
+        setPill(pill4, "done", 4, currentVoucher.VoucherType === "ADVANCE" ? "เคลียร์บิล & ปิดรายการแล้ว" : "จ่ายเงินเรียบร้อย");
       }
     }
 
@@ -4242,9 +4767,12 @@
           </button>
         `;
       } else if (canTreasurerMarkPaid()) {
+        const payLabel = currentVoucher.VoucherType === "ADVANCE"
+          ? "ยืนยันโอนเงินสำรองจ่ายล่วงหน้า (รอเคลียร์บิล)"
+          : "ยืนยันจ่ายเงินเรียบร้อย & ปิดรายการ";
         html += `
           <button type="button" id="btn-confirm-paid" onclick="confirmPaymentPaid()" class="w-full py-3 px-4 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white font-bold rounded-xl shadow-md flex items-center justify-center gap-2 transition-all">
-            <i class="fa-solid fa-circle-check"></i> <span>ยืนยันจ่ายเงินเรียบร้อย & ปิดรายการ</span>
+            <i class="fa-solid fa-circle-check"></i> <span>${payLabel}</span>
           </button>
         `;
       } else if (isSelfApprovalBlocked() && currentVoucher.Status === "PENDING_PRESIDENT") {
@@ -4254,7 +4782,7 @@
             <p class="font-normal text-rose-600">กรุณาให้ประธานอีก 2 ท่านเป็นผู้ลงนามอนุมัติใบเบิกนี้</p>
           </div>
         `;
-      } else if (currentVoucher.Status === "PAID" || currentVoucher.Status === "APPROVED") {
+      } else if (currentVoucher.Status === "PAID" || currentVoucher.Status === "APPROVED" || currentVoucher.Status === "ADVANCE_PAID" || currentVoucher.Status === "PENDING_SETTLEMENT") {
         html += `
           <button type="button" onclick="switchTab('preview')" class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow flex items-center justify-center gap-2 transition-all">
             <i class="fa-solid fa-print"></i> ดูเอกสาร A4 พร้อมพิมพ์ / PDF
@@ -4470,6 +4998,7 @@
           ? `NEW-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
           : voucherNo,
         IsNewDraft: isNewDraft,
+        VoucherType: document.getElementById("voucher-type")?.value === "ADVANCE" ? "ADVANCE" : "REIMBURSEMENT",
         Status: nextStatus,
         Date: voucherDate,
         ProjectName: projectName,
@@ -4525,10 +5054,11 @@
         return;
       }
 
-      const paymentNote = document.getElementById("payment-note-input").value.trim() || "โอนเงินคืนเรียบร้อยแล้ว";
+      const isAdv = currentVoucher.VoucherType === "ADVANCE";
+      const paymentNote = document.getElementById("payment-note-input").value.trim() || (isAdv ? "โอนเงินสำรองจ่ายล่วงหน้าแล้ว (รอเคลียร์บิล)" : "โอนเงินคืนเรียบร้อยแล้ว");
       const payload = {
         VoucherNo: currentVoucher.VoucherNo,
-        Status: "PAID",
+        Status: isAdv ? "ADVANCE_PAID" : "PAID",
         PaymentNote: paymentNote,
         PaymentSlipUrl: pendingPaymentSlipBase64
       };
@@ -4545,7 +5075,12 @@
         pendingPaymentSlipBase64 = "";
         await fetchVouchersFromServer();
         loadVoucherIntoForm(saved.VoucherNo);
-        showToast(`ปิดรายการ ${saved.VoucherNo} (จ่ายเงินเรียบร้อย) แล้ว!`, "success");
+        showToast(
+          saved.Status === "ADVANCE_PAID"
+            ? `บันทึกโอนเงินล่วงหน้า ${saved.VoucherNo} แล้ว (รอผู้ขอเบิกกลับมาเคลียร์บิล)`
+            : `ปิดรายการ ${saved.VoucherNo} (จ่ายเงินเรียบร้อย) แล้ว!`,
+          "success"
+        );
       } catch (err) {
         showToast("บันทึกการจ่ายเงินไม่สำเร็จ: " + err.message, "error");
         renderActionButtons();
@@ -4922,9 +5457,77 @@
         </tr>
       `).join("");
 
+      renderAdvanceTrackerSection(stats);
       renderDepartmentControlBudgetTable(stats);
       renderBudgetStatementsSection(stats);
       updateFormProjectBudgetHint();
+    }
+
+    function renderAdvanceTrackerSection(stats) {
+      const box = document.getElementById("advance-tracker-section");
+      if (!box) return;
+
+      const s = stats || getActiveBudgetStats();
+      const outstandingCount = Number(s?.outstandingAdvanceCount) || 0;
+      const outstandingTotal = Number(s?.outstandingAdvanceTotal) || 0;
+      const pendingSettleCount = Number(s?.pendingSettlementCount) || 0;
+      const openAdvances = vouchers.filter(v => v.Status === "ADVANCE_PAID" || v.Status === "PENDING_SETTLEMENT");
+
+      if (outstandingCount === 0 && openAdvances.length === 0) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+
+      box.classList.remove("hidden");
+      const rowsHtml = openAdvances.length > 0
+        ? openAdvances.map(v => {
+            const meta = STATUS_META[v.Status] || { shortLabel: v.Status, badgeClass: "bg-violet-100 text-violet-800" };
+            return `
+              <tr class="hover:bg-violet-50/40">
+                <td class="py-2 px-2.5 font-mono font-bold text-slate-800 whitespace-nowrap">${escapeHtml(v.VoucherNo)}</td>
+                <td class="py-2 px-2.5 text-slate-700">${escapeHtml(v.ProjectName)} • ${escapeHtml(v.Department || "-")}</td>
+                <td class="py-2 px-2.5 text-slate-700">${escapeHtml(v.RequesterName || "-")}</td>
+                <td class="py-2 px-2.5 text-right font-mono font-bold text-violet-800 whitespace-nowrap">฿${formatBaht(v.TotalAmount)}</td>
+                <td class="py-2 px-2.5 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${meta.badgeClass}">${escapeHtml(meta.shortLabel)}</span></td>
+                <td class="py-2 px-2.5 text-right whitespace-nowrap">
+                  <button type="button" onclick="loadVoucherIntoForm('${escapeHtml(v.VoucherNo)}')" class="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-bold">เปิดดู / เคลียร์บิล</button>
+                </td>
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="6" class="py-4 text-center text-xs text-slate-500">มีรายการค้างเคลียร์ในชุมนุมทั้งหมด ${outstandingCount} รายการ (ดูรายละเอียดได้ในสิทธิ์เหรัญญิก/ประธาน/ผู้ดูแลระบบ หรือผู้ขอเบิกเจ้าของรายการ)</td></tr>`;
+
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-violet-100">
+          <div>
+            <h3 class="text-base font-bold text-violet-950 flex items-center gap-2">
+              <i class="fa-solid fa-hand-holding-dollar text-violet-600"></i>
+              ติดตามยอดค้างเคลียร์เงินสำรองจ่ายล่วงหน้า (Cash Advance Tracker)
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">รายการที่เหรัญญิกโอนเงินล่วงหน้าออกไปแล้ว แต่ยังรอผู้เบิกส่งใบเสร็จตัวจริงหรือรอเหรัญญิกตรวจปิดรายการ</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-3 py-1 rounded-full bg-violet-100 text-violet-900 text-xs font-bold font-mono">ค้างเคลียร์ ${outstandingCount} รายการ • ฿${formatBaht(outstandingTotal)}</span>
+            ${pendingSettleCount > 0 ? `<span class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold">รอเหรัญญิกตรวจ ${pendingSettleCount} รายการ</span>` : ""}
+          </div>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-violet-200/80">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="bg-violet-50 text-violet-900 border-b border-violet-200 font-bold">
+                <th class="py-2 px-2.5">เลขที่ใบเบิก</th>
+                <th class="py-2 px-2.5">โครงการ / ฝ่าย</th>
+                <th class="py-2 px-2.5">ผู้ถือเงินล่วงหน้า</th>
+                <th class="py-2 px-2.5 text-right">ยอดเบิกล่วงหน้า</th>
+                <th class="py-2 px-2.5 text-center">สถานะเคลียร์</th>
+                <th class="py-2 px-2.5 text-right">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-violet-100">${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
     }
 
     // =========================================================================
@@ -6475,9 +7078,9 @@
 
       let badgeCount = 0;
       if (currentUser?.role === "admin") {
-        badgeCount = vouchers.filter(v => v.Status === "PENDING_TREASURER" || v.Status === "PENDING_PRESIDENT" || v.Status === "APPROVED").length;
+        badgeCount = vouchers.filter(v => v.Status === "PENDING_TREASURER" || v.Status === "PENDING_PRESIDENT" || v.Status === "APPROVED" || v.Status === "PENDING_SETTLEMENT").length;
       } else if (currentUser?.role === "treasurer") {
-        badgeCount = vouchers.filter(v => v.Status === "PENDING_TREASURER" || v.Status === "APPROVED").length;
+        badgeCount = vouchers.filter(v => v.Status === "PENDING_TREASURER" || v.Status === "APPROVED" || v.Status === "PENDING_SETTLEMENT").length;
       } else if (currentUser?.role === "president") {
         badgeCount = vouchers.filter(
           v => v.Status === "PENDING_PRESIDENT" && (v.RequesterEmail || "").toLowerCase() !== myEmail
@@ -6506,8 +7109,11 @@
 
         const tr = document.createElement("tr");
         tr.className = v.Status === "CANCELLED" ? "bg-slate-50/70 opacity-70" : "hover:bg-slate-50 transition-colors";
+        const advPill = v.VoucherType === "ADVANCE"
+          ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 text-[9px] font-bold">เบิกล่วงหน้า</span>`
+          : "";
         tr.innerHTML = `
-          <td class="py-3 px-3 font-mono font-bold text-xs text-slate-800 whitespace-nowrap">${escapeHtml(v.VoucherNo)}</td>
+          <td class="py-3 px-3 font-mono font-bold text-xs text-slate-800 whitespace-nowrap">${escapeHtml(v.VoucherNo)}${advPill}</td>
           <td class="py-3 px-3 text-xs text-slate-600 whitespace-nowrap font-mono">${escapeHtml(formatDateYMD(v.Date))}</td>
           <td class="py-3 px-3 text-xs font-semibold text-slate-800">${escapeHtml(v.ProjectName)}</td>
           <td class="py-3 px-3 text-xs text-slate-600">${escapeHtml(v.RequesterName)} (${escapeHtml(v.StudentId)})</td>
@@ -6529,9 +7135,15 @@
         } else if ((currentUser?.role === "treasurer" || currentUser?.role === "admin") && v.Status === "PENDING_TREASURER") {
           btn.className = "px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg text-xs font-bold transition-all";
           btn.textContent = "ตรวจทาน & เซ็น";
+        } else if (v.Status === "ADVANCE_PAID" && (isOwn || currentUser?.role === "admin")) {
+          btn.className = "px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-xs font-bold transition-all";
+          btn.textContent = "ส่งเคลียร์บิลล่วงหน้า";
+        } else if ((currentUser?.role === "treasurer" || currentUser?.role === "admin") && v.Status === "PENDING_SETTLEMENT") {
+          btn.className = "px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold transition-all";
+          btn.textContent = "ตรวจเคลียร์บิล";
         } else if ((currentUser?.role === "treasurer" || currentUser?.role === "admin") && v.Status === "APPROVED") {
           btn.className = "px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-bold transition-all";
-          btn.textContent = "โอนเงิน & แนบสลิป";
+          btn.textContent = v.VoucherType === "ADVANCE" ? "โอนเงินล่วงหน้า" : "โอนเงิน & แนบสลิป";
         } else if ((currentUser?.role === "president" || currentUser?.role === "admin") && v.Status === "PENDING_PRESIDENT") {
           btn.className = "px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-all";
           btn.textContent = "เปิดดู & เซ็นอนุมัติ";
@@ -6565,6 +7177,8 @@
       currentVoucher = {
         VoucherNo: v.VoucherNo,
         Status: v.Status || "DRAFT",
+        VoucherType: v.VoucherType === "ADVANCE" ? "ADVANCE" : "REIMBURSEMENT",
+        Settlement: v.SettlementJson ? safeJsonParse(v.SettlementJson, null) : null,
         RequesterEmail: v.RequesterEmail || "",
         RejectReason: v.RejectReason || "",
         RejectedBy: v.RejectedBy || "",
@@ -6577,6 +7191,17 @@
       };
 
       pendingPaymentSlipBase64 = "";
+      const prevSettle = currentVoucher.Settlement;
+      settlementReceiptImages = (currentVoucher.Status === "ADVANCE_PAID" && prevSettle && Array.isArray(prevSettle.receipts))
+        ? prevSettle.receipts.filter(r => isSafeImageSrc(r?.url))
+        : [];
+      pendingRefundSlipBase64 = (currentVoucher.Status === "ADVANCE_PAID" && prevSettle)
+        ? getSafeImageSrc(prevSettle.refundSlipUrl)
+        : "";
+      pendingExtraPayoutSlipBase64 = "";
+      const vtSelect = document.getElementById("voucher-type");
+      if (vtSelect) vtSelect.value = currentVoucher.VoucherType;
+      updateAdvanceBannerUI();
       document.getElementById("payment-slip-preview").removeAttribute("src");
       document.getElementById("payment-slip-preview").classList.add("hidden");
       document.getElementById("payment-slip-placeholder").classList.remove("hidden");
@@ -6703,6 +7328,8 @@
         currentVoucher = {
           VoucherNo: generateDraftVoucherNo(),
           Status: "DRAFT",
+          VoucherType: "REIMBURSEMENT",
+          Settlement: null,
           RequesterEmail: currentUser?.email || "",
           RejectReason: "",
           RejectedBy: "",
@@ -6714,11 +7341,17 @@
           IsNew: true
         };
         pendingPaymentSlipBase64 = "";
+        settlementReceiptImages = [];
+        pendingRefundSlipBase64 = "";
+        pendingExtraPayoutSlipBase64 = "";
 
         document.getElementById("voucher-no").value = currentVoucher.VoucherNo;
         document.getElementById("voucher-date").value = getTodayBangkokYMD();
         document.getElementById("project-name").value = CONFIG.PROJECTS[0];
         document.getElementById("budget-source").selectedIndex = 0;
+        const vtSel = document.getElementById("voucher-type");
+        if (vtSel) vtSel.value = "REIMBURSEMENT";
+        updateAdvanceBannerUI();
         document.getElementById("requester-name").value = currentUser?.name || "";
         document.getElementById("student-id").value = "";
         document.getElementById("student-year").value = CONFIG.FIXED_YEAR;
