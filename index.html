@@ -1359,6 +1359,7 @@
           </button>
         </div>
 
+        <div id="statement-reconciliation-card"></div>
         <div id="latest-statement-banner" class="hidden"></div>
         <div id="budget-statements-list" class="space-y-3"></div>
       </div>
@@ -2757,6 +2758,8 @@
       if (stmtListEl) stmtListEl.innerHTML = "";
       const latestBannerEl = document.getElementById("latest-statement-banner");
       if (latestBannerEl) latestBannerEl.classList.add("hidden");
+      const reconEl = document.getElementById("statement-reconciliation-card");
+      if (reconEl) reconEl.innerHTML = "";
       document.getElementById("user-email-display").textContent = "ยังไม่ได้เข้าสู่ระบบ";
       document.getElementById("tab-admin").classList.add("hidden");
       createNewVoucher();
@@ -4697,7 +4700,7 @@
       `).join("");
 
       renderDepartmentControlBudgetTable(stats);
-      renderBudgetStatementsSection();
+      renderBudgetStatementsSection(stats);
       updateFormProjectBudgetHint();
     }
 
@@ -5026,7 +5029,110 @@
       }
     }
 
-    function renderBudgetStatementsSection() {
+    function renderStatementReconciliationCard(stats) {
+      const reconEl = document.getElementById("statement-reconciliation-card");
+      if (!reconEl) return;
+
+      const s = stats || getActiveBudgetStats();
+      const totalControlPool = Math.round((Number(deptBudgetControl?.totalBudget) || 0) * 100) / 100;
+      const totalPaid = Math.round((Number(s?.totalPaid) || 0) * 100) / 100;
+      const totalApproved = Math.round((Number(s?.totalApproved) || 0) * 100) / 100;
+      const systemExpectedCash = Math.round((totalControlPool - totalPaid) * 100) / 100;
+
+      const list = Array.isArray(budgetStatements) ? budgetStatements : [];
+      const latestBalStmt = list.find(st =>
+        st && st.ReportedBalance !== "" && st.ReportedBalance !== null &&
+        st.ReportedBalance !== undefined && !Number.isNaN(Number(st.ReportedBalance))
+      );
+
+      if (!latestBalStmt) {
+        reconEl.innerHTML = `
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <i class="fa-solid fa-scale-balanced text-indigo-600"></i>
+                ระบบกระทบยอดบัญชีอัตโนมัติ (Statement ↔ ระบบเบิกจ่าย)
+              </div>
+              <p class="text-[11px] text-slate-600">
+                งบควบคุมรวม <strong class="font-mono text-slate-800">฿${formatBaht(totalControlPool)}</strong>
+                − จ่ายแล้ว (PAID) <strong class="font-mono text-emerald-700">฿${formatBaht(totalPaid)}</strong>
+                = ยอดเงินสดที่ควรเหลือตามระบบ <strong class="font-mono text-indigo-800">฿${formatBaht(systemExpectedCash)}</strong>
+              </p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-200/80 text-slate-700 text-[11px] font-semibold">
+              รออัปโหลด Statement พร้อมระบุยอดบัญชีเพื่อเริ่มกระทบยอด
+            </span>
+          </div>
+        `;
+        return;
+      }
+
+      const reportedBankCash = Math.round(Number(latestBalStmt.ReportedBalance) * 100) / 100;
+      const diff = Math.round((reportedBankCash - systemExpectedCash) * 100) / 100;
+      const projectedAfterApproved = Math.round((reportedBankCash - totalApproved) * 100) / 100;
+      const isMatched = Math.abs(diff) < 0.01;
+      const isSurplus = diff > 0;
+
+      let wrapperClass = "p-4 rounded-xl border space-y-3 ";
+      let badgeHtml = "";
+      let hintHtml = "";
+
+      if (isMatched) {
+        wrapperClass += "bg-emerald-50/80 border-emerald-300";
+        badgeHtml = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-sm"><i class="fa-solid fa-circle-check"></i> กระทบยอดตรงกันเป๊ะ (Diff ฿0.00)</span>`;
+        hintHtml = `<span class="text-emerald-800"><i class="fa-solid fa-shield-check mr-1"></i>ยอดเงินสดจริงในบัญชีตาม Statement (${escapeHtml(formatDateYMD(latestBalStmt.Date))}) ตรงกับยอดคำนวณในระบบเบิกจ่ายครบทุกบาท</span>`;
+      } else if (isSurplus) {
+        wrapperClass += "bg-sky-50/80 border-sky-300";
+        badgeHtml = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-sky-600 text-white shadow-sm"><i class="fa-solid fa-circle-info"></i> เงินในบัญชีมากกว่าในระบบ +฿${formatBaht(diff)}</span>`;
+        hintHtml = `<span class="text-sky-900"><i class="fa-solid fa-lightbulb mr-1"></i>ข้อแนะนำตรวจเช็ก: อาจมีเงินรับเข้าใหม่ (เช่น กำไรพรีออเดอร์/สปอนเซอร์) ที่ยังไม่ได้อัปเดตเพิ่มใน "งบควบคุมรวม" หรือมีใบเบิกที่กดปิดสถานะ PAID แล้วแต่ยังไม่ได้โอนเงินออกจริง</span>`;
+      } else {
+        wrapperClass += "bg-rose-50/80 border-rose-300";
+        badgeHtml = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-600 text-white shadow-sm"><i class="fa-solid fa-triangle-exclamation"></i> เงินในบัญชีน้อยกว่าในระบบ -฿${formatBaht(Math.abs(diff))}</span>`;
+        hintHtml = `<span class="text-rose-900"><i class="fa-solid fa-magnifying-glass-dollar mr-1"></i>ข้อแนะนำตรวจเช็ก: อาจมีรายการที่โอนเงินออกไปแล้วแต่ยังไม่ได้กดปิดสถานะเป็น "จ่ายแล้ว (PAID)" ในระบบ หรือมีรายการหัก/โอนนอกระบบที่ควรชี้แจงใน Statement</span>`;
+      }
+
+      reconEl.innerHTML = `
+        <div class="${wrapperClass}">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+              <i class="fa-solid fa-scale-balanced text-indigo-600"></i>
+              ผลกระทบยอดบัญชีอัตโนมัติ (Statement ล่าสุด ${escapeHtml(formatDateYMD(latestBalStmt.Date))} ↔ ระบบเบิกจ่าย)
+            </div>
+            ${badgeHtml}
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div class="p-2.5 rounded-lg bg-white/90 border border-slate-200">
+              <div class="text-[10px] font-semibold text-slate-500">1. ยอดควรเหลือตามระบบ</div>
+              <div class="text-sm font-bold font-mono text-slate-900 mt-0.5">฿${formatBaht(systemExpectedCash)}</div>
+              <div class="text-[10px] text-slate-500">งบรวม ฿${formatBaht(totalControlPool)} − จ่ายแล้ว ฿${formatBaht(totalPaid)}</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-white/90 border border-slate-200">
+              <div class="text-[10px] font-semibold text-slate-500">2. ยอดจริงตาม Statement</div>
+              <div class="text-sm font-bold font-mono text-indigo-800 mt-0.5">฿${formatBaht(reportedBankCash)}</div>
+              <div class="text-[10px] text-slate-500">อัปเดตโดย ${escapeHtml(latestBalStmt.UploadedBy || "เหรัญญิก")}</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-white/90 border border-slate-200">
+              <div class="text-[10px] font-semibold text-slate-500">3. ส่วนต่าง (Statement − ระบบ)</div>
+              <div class="text-sm font-extrabold font-mono mt-0.5 ${isMatched ? "text-emerald-700" : (isSurplus ? "text-sky-700" : "text-rose-700")}">
+                ${isMatched ? "฿0.00" : ((diff > 0 ? "+" : "-") + "฿" + formatBaht(Math.abs(diff)))}
+              </div>
+              <div class="text-[10px] text-slate-500">${isMatched ? "ตรงกันสมบูรณ์" : "ควรตรวจสอบรายการ"}</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-white/90 border border-slate-200">
+              <div class="text-[10px] font-semibold text-slate-500">4. คงเหลือหลังหักยอดรอโอน</div>
+              <div class="text-sm font-bold font-mono mt-0.5 ${projectedAfterApproved < 0 ? "text-rose-700" : "text-teal-800"}">฿${formatBaht(projectedAfterApproved)}</div>
+              <div class="text-[10px] text-slate-500">หักอนุมัติรอโอน ฿${formatBaht(totalApproved)}</div>
+            </div>
+          </div>
+
+          <div class="text-[11px] leading-relaxed">${hintHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderBudgetStatementsSection(stats) {
+      renderStatementReconciliationCard(stats);
       const countEl = document.getElementById("statements-count-pill");
       const latestBanner = document.getElementById("latest-statement-banner");
       const listEl = document.getElementById("budget-statements-list");
